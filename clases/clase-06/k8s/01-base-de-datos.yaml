@@ -1,0 +1,93 @@
+# Clase 6 · La base de datos de Villa Nube dentro del clúster
+# Este archivo ya está listo: hoy NO lo modificas. Crea cuatro objetos:
+#   Secret                → usuario y clave de la base de datos (fuera de la imagen)
+#   PersistentVolumeClaim → el disco donde viven los datos (como el volumen de la Clase 3)
+#   Deployment            → un pod con PostgreSQL
+#   Service               → el nombre fijo "villa-nube-db" para que la API la encuentre
+#
+#   kubectl apply -f k8s/01-base-de-datos.yaml
+#
+# En un sistema real la base de datos suele ser un servicio gestionado (RDS, Cloud SQL)
+# y la clave no se escribe en un archivo del repositorio. Aquí es un laboratorio.
+
+apiVersion: v1
+kind: Secret
+metadata:
+  name: villa-nube-db
+type: Opaque
+stringData:
+  DB_NAME: tramites
+  DB_USER: tramites
+  DB_PASSWORD: clave-solo-para-el-laboratorio
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: villa-nube-db-datos
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: villa-nube-db
+  labels:
+    app: villa-nube-db
+spec:
+  replicas: 1
+  # Recreate: una base de datos con un solo disco no puede tener dos copias a la vez
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: villa-nube-db
+  template:
+    metadata:
+      labels:
+        app: villa-nube-db
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+              name: postgres
+          env:
+            - name: POSTGRES_DB
+              valueFrom: { secretKeyRef: { name: villa-nube-db, key: DB_NAME } }
+            - name: POSTGRES_USER
+              valueFrom: { secretKeyRef: { name: villa-nube-db, key: DB_USER } }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: villa-nube-db, key: DB_PASSWORD } }
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          volumeMounts:
+            - name: datos
+              mountPath: /var/lib/postgresql/data
+          # Lista cuando PostgreSQL acepta conexiones (igual que el healthcheck de Compose)
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 256Mi }
+      volumes:
+        - name: datos
+          persistentVolumeClaim:
+            claimName: villa-nube-db-datos
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: villa-nube-db
+spec:
+  # ClusterIP (el tipo por defecto): solo se alcanza desde DENTRO del clúster
+  selector:
+    app: villa-nube-db
+  ports:
+    - port: 5432
+      targetPort: postgres

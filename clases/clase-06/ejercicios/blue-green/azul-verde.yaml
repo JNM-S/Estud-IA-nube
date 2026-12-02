@@ -1,0 +1,84 @@
+# Clase 6 · Reto opcional · Blue-green: dos entornos completos y un interruptor
+#   azul  = la versión que atiende hoy (1.0.0)
+#   verde = la versión nueva (1.1.0 con su configuración), encendida pero SIN tráfico
+# El Service "villa-nube-bg" apunta a uno solo, según su etiqueta "color".
+#
+#   kubectl apply -f ejercicios/blue-green/azul-verde.yaml
+#   minikube service villa-nube-bg --url
+#   bash scripts/observar.sh                       (con URL=... la del paso anterior)
+#   Cambiar a verde (en otra terminal):
+#     kubectl patch service villa-nube-bg -p '{"spec":{"selector":{"app":"villa-nube-bg","color":"verde"}}}'
+#   Volver a azul (la reversión es instantánea: azul nunca se apagó):
+#     kubectl patch service villa-nube-bg -p '{"spec":{"selector":{"app":"villa-nube-bg","color":"azul"}}}'
+#   Al terminar: kubectl delete -f ejercicios/blue-green/azul-verde.yaml
+#
+# Pregunta: ¿cuánto cuesta tener dos entornos completos encendidos? ¿Cuándo vale la pena?
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: villa-nube-azul
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: villa-nube-bg, color: azul }
+  template:
+    metadata:
+      labels: { app: villa-nube-bg, color: azul }
+    spec:
+      containers:
+        - name: api
+          image: villa-nube:1.0.0
+          imagePullPolicy: Never
+          ports: [{ containerPort: 8080, name: http }]
+          envFrom: [{ secretRef: { name: villa-nube-db } }]
+          env: [{ name: DB_HOST, value: villa-nube-db }]
+          readinessProbe:
+            httpGet: { path: /listo, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 3
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 256Mi }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: villa-nube-verde
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: villa-nube-bg, color: verde }
+  template:
+    metadata:
+      labels: { app: villa-nube-bg, color: verde }
+    spec:
+      containers:
+        - name: api
+          image: villa-nube:1.1.0
+          imagePullPolicy: Never
+          ports: [{ containerPort: 8080, name: http }]
+          envFrom: [{ secretRef: { name: villa-nube-db } }]
+          env:
+            - { name: DB_HOST, value: villa-nube-db }
+            - { name: CANAL_ATENCION, value: "ventanilla-virtual" }   # la 1.1.0 SÍ con su configuración
+          readinessProbe:
+            httpGet: { path: /listo, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 3
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 256Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: villa-nube-bg
+spec:
+  type: NodePort
+  selector:
+    app: villa-nube-bg
+    color: azul        # ← el interruptor
+  ports:
+    - port: 80
+      targetPort: http

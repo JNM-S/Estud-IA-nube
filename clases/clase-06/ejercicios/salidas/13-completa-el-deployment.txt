@@ -1,0 +1,7 @@
+# La plantilla, completada, pasa el dry-run del servidor
+$ kubectl apply --dry-run=server -f /tmp/completo.yaml
+deployment.apps/villa-nube-practica created (server dry run)
+$ kubectl apply --dry-run=server -f ejercicios/completa-el-deployment.yaml
+error: resource mapping not found for name: "villa-nube-practica" namespace: "" from "ejercicios/completa-el-deployment.yaml": no matches for kind "____" in version "apps/v1"
+ensure CRDs are installed first
+# (el archivo sin completar debe fallar)

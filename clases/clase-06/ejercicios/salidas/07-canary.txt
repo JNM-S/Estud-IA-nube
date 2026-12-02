@@ -1,0 +1,78 @@
+# Canary de 1.2.0: 1 de cada 4 pods
+$ kubectl apply -f ejercicios/canary/villa-nube-canary.yaml
+deployment.apps/villa-nube-canary created
+$ kubectl rollout status deployment/villa-nube-canary --timeout=120s
+Waiting for deployment "villa-nube-canary" rollout to finish: 0 of 1 updated replicas are available...
+deployment "villa-nube-canary" successfully rolled out
+$ kubectl get pods -l app=villa-nube -L track
+NAME                                 READY   STATUS    RESTARTS   AGE   TRACK
+villa-nube-6cc8b64b4c-4jqdc          1/1     Running   0          18s   estable
+villa-nube-6cc8b64b4c-bpvpj          1/1     Running   0          24s   estable
+villa-nube-6cc8b64b4c-wc8bk          1/1     Running   0          30s   estable
+villa-nube-canary-867847c68d-czx4p   1/1     Running   0          12s   canary
+$ bash scripts/observar.sh http://192.168.49.2:32680 --radicar 40
+Observando http://192.168.49.2:32680 (radicar) · Ctrl+C para terminar
+04:22:08 ✔  201            versión 1.0.0
+04:22:08 ✔  201            versión 1.0.0
+04:22:09 ✔  201            versión 1.0.0
+04:22:09 ✔  201            versión 1.0.0
+04:22:10 ✔  201            versión 1.0.0
+04:22:11 ✘  500            versión 1.2.0
+04:22:11 ✘  500            versión 1.2.0
+04:22:12 ✔  201            versión 1.0.0
+04:22:12 ✔  201            versión 1.0.0
+04:22:13 ✔  201            versión 1.0.0
+04:22:13 ✔  201            versión 1.0.0
+04:22:14 ✔  201            versión 1.0.0
+04:22:14 ✔  201            versión 1.0.0
+04:22:15 ✔  201            versión 1.0.0
+04:22:15 ✘  500            versión 1.2.0
+04:22:16 ✔  201            versión 1.0.0
+04:22:16 ✔  201            versión 1.0.0
+04:22:17 ✘  500            versión 1.2.0
+04:22:17 ✔  201            versión 1.0.0
+04:22:18 ✔  201            versión 1.0.0
+04:22:19 ✔  201            versión 1.0.0
+04:22:19 ✔  201            versión 1.0.0
+04:22:20 ✔  201            versión 1.0.0
+04:22:20 ✔  201            versión 1.0.0
+04:22:21 ✘  500            versión 1.2.0
+04:22:21 ✘  500            versión 1.2.0
+04:22:22 ✔  201            versión 1.0.0
+04:22:22 ✘  500            versión 1.2.0
+04:22:23 ✔  201            versión 1.0.0
+04:22:23 ✔  201            versión 1.0.0
+04:22:24 ✔  201            versión 1.0.0
+04:22:24 ✔  201            versión 1.0.0
+04:22:25 ✔  201            versión 1.0.0
+04:22:25 ✔  201            versión 1.0.0
+04:22:26 ✔  201            versión 1.0.0
+04:22:27 ✘  500            versión 1.2.0
+04:22:27 ✔  201            versión 1.0.0
+04:22:28 ✔  201            versión 1.0.0
+04:22:28 ✔  201            versión 1.0.0
+04:22:29 ✔  201            versión 1.0.0
+
+Resumen (código · versión · cuántas):
+  201 · 1.0.0 · 32
+  500 · 1.2.0 · 8
+# En otra muestra de 60 peticiones, 13 fallaron (versión 1.2.0)
+$ kubectl delete -f ejercicios/canary/villa-nube-canary.yaml
+deployment.apps "villa-nube-canary" deleted from default namespace
+$ bash scripts/observar.sh http://192.168.49.2:32680 --radicar 12
+Observando http://192.168.49.2:32680 (radicar) · Ctrl+C para terminar
+04:23:05 ✔  201            versión 1.0.0
+04:23:06 ✔  201            versión 1.0.0
+04:23:06 ✔  201            versión 1.0.0
+04:23:07 ✔  201            versión 1.0.0
+04:23:07 ✔  201            versión 1.0.0
+04:23:08 ✔  201            versión 1.0.0
+04:23:09 ✔  201            versión 1.0.0
+04:23:09 ✔  201            versión 1.0.0
+04:23:10 ✔  201            versión 1.0.0
+04:23:10 ✔  201            versión 1.0.0
+04:23:11 ✔  201            versión 1.0.0
+04:23:11 ✔  201            versión 1.0.0
+
+Resumen (código · versión · cuántas):
+  201 · 1.0.0 · 12

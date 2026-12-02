@@ -1,0 +1,13 @@
+# Borro un pod a mano y Kubernetes crea otro
+$ kubectl delete pod villa-nube-6cc8b64b4c-8xbmd
+pod "villa-nube-6cc8b64b4c-8xbmd" deleted from default namespace
+$ kubectl get pods -l app=villa-nube
+NAME                          READY   STATUS    RESTARTS   AGE
+villa-nube-6cc8b64b4c-8qldx   1/1     Running   0          5s
+villa-nube-6cc8b64b4c-ff5j4   1/1     Running   0          17s
+villa-nube-6cc8b64b4c-hlhl4   1/1     Running   0          17s
+$ kubectl get pods -l app=villa-nube
+NAME                          READY   STATUS    RESTARTS   AGE
+villa-nube-6cc8b64b4c-8qldx   1/1     Running   0          5s
+villa-nube-6cc8b64b4c-ff5j4   1/1     Running   0          17s
+villa-nube-6cc8b64b4c-hlhl4   1/1     Running   0          17s

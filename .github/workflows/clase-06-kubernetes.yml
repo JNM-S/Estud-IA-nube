@@ -1,0 +1,78 @@
+# Clase 6 · Kubernetes revisado por el pipeline
+# Cada vez que alguien cambia la carpeta clases/clase-06, GitHub:
+#   1. revisa que los manifiestos estén bien escritos (sin clúster)
+#   2. enciende un minikube en la máquina del runner y corre el ENSAYO COMPLETO de la clase:
+#      despliegue, autorreparación, actualización detenida, error oculto, reversiones,
+#      canary, sondas, blue-green, datos que no se revierten y proyectos de práctica
+# Las salidas quedan como artefacto de la ejecución (Actions → la ejecución → Artifacts).
+
+name: Clase 6 · Kubernetes
+
+on:
+  push:
+    paths:
+      - "clases/clase-06/**"
+      - "proyectos/**"
+      - ".github/workflows/clase-06-kubernetes.yml"
+  pull_request:
+    paths:
+      - "clases/clase-06/**"
+      - ".github/workflows/clase-06-kubernetes.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # JOB 1 · ¿Están bien escritos? (no necesita clúster)
+  revisar:
+    name: Manifiestos y scripts
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: clases/clase-06
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Sintaxis de los scripts
+        run: for f in scripts/*.sh villa-nube/scripts/*.sh; do bash -n "$f" && echo "ok $f"; done
+
+      - name: Los manifiestos son YAML válido de Kubernetes (kubeconform)
+        run: |
+          curl -sSL https://github.com/yannh/kubeconform/releases/latest/download/kubeconform-linux-amd64.tar.gz | tar xz
+          ./kubeconform -strict -summary k8s/ ejercicios/canary/ ejercicios/blue-green/ proyectos/*.yaml
+
+  # JOB 2 · ¿Se comporta como dice la guía? Ensayo completo en un minikube efímero
+  ensayo:
+    name: Ensayo completo en minikube
+    needs: revisar
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    defaults:
+      run:
+        working-directory: clases/clase-06
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Instalar y encender minikube
+        run: |
+          curl -sSLo minikube https://github.com/kubernetes/minikube/releases/latest/download/minikube-linux-amd64
+          sudo install minikube /usr/local/bin/minikube && rm minikube
+          minikube start --driver=docker --cpus=2 --memory=4096
+          kubectl get nodes
+
+      - name: Ensayo de la clase
+        run: bash scripts/ensayo-completo.sh
+
+      - name: Estado del clúster (si algo falló)
+        if: failure()
+        run: |
+          kubectl get all -o wide
+          kubectl get events --sort-by=.lastTimestamp | tail -40
+
+      - name: Guardar las salidas
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: salidas-clase-06
+          path: clases/clase-06/ejercicios/salidas/

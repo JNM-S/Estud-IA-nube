@@ -1,0 +1,115 @@
+# Clase 6 · La API de Villa Nube en Kubernetes
+# Dos objetos:
+#   Deployment → "quiero 3 copias de villa-nube:1.0.0, y así se actualizan"
+#   Service    → un nombre y una puerta fija que reparte las peticiones entre las copias listas
+#
+#   kubectl apply -f k8s/02-villa-nube.yaml
+#   kubectl get pods            (debes ver 3 pods villa-nube-... en 1/1 Running)
+#   minikube service villa-nube --url
+#
+# Lee los comentarios de arriba abajo: cada bloque responde una pregunta.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: villa-nube
+  labels:
+    app: villa-nube
+  annotations:
+    # Una frase que aparece en "kubectl rollout history". Cámbiala en cada versión.
+    kubernetes.io/change-cause: "1.0.0 · versión estable"
+spec:
+  # ¿Cuántas copias? Kubernetes las mantiene: si una muere, crea otra.
+  replicas: 3
+
+  # ¿Cuántas versiones anteriores recuerda para poder volver? (rollout undo)
+  revisionHistoryLimit: 5
+
+  # ¿Cuánto espera a que una actualización avance antes de declararla fallida?
+  progressDeadlineSeconds: 90
+
+  # Un pod nuevo debe estar listo 5 s seguidos antes de contarlo como disponible
+  minReadySeconds: 5
+
+  # ¿Cómo actualizar? RollingUpdate: de a poco.
+  #   maxSurge: 1        → puede existir 1 pod de más mientras cambia (4 en vez de 3)
+  #   maxUnavailable: 0  → nunca menos de 3 pods listos: no se apaga uno viejo
+  #                        hasta que uno nuevo esté listo
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+
+  # ¿Cuáles pods son míos? Los que tengan estas etiquetas.
+  selector:
+    matchLabels:
+      app: villa-nube
+      track: estable
+
+  # La plantilla: así es cada pod.
+  template:
+    metadata:
+      labels:
+        app: villa-nube
+        track: estable
+    spec:
+      containers:
+        - name: api
+          image: villa-nube:1.0.0
+          # Never: usa la imagen que construiste dentro de minikube; no la busca en internet
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8080
+              name: http
+
+          # La configuración llega de afuera, como en la Clase 3
+          envFrom:
+            - secretRef:
+                name: villa-nube-db
+          env:
+            - name: DB_HOST
+              value: villa-nube-db       # el nombre del Service de la base de datos
+            - name: DIAS_VIGENCIA_DOCUMENTO
+              value: "90"
+
+          # READINESS · ¿puede recibir tráfico? Pregunta a /listo (¿la base de datos responde?).
+          # Si falla, el pod sigue vivo, pero el Service deja de enviarle peticiones.
+          readinessProbe:
+            httpGet:
+              path: /listo
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 2
+
+          # LIVENESS · ¿está vivo? Pregunta a /salud (solo el proceso, sin dependencias).
+          # Si falla 3 veces seguidas, Kubernetes REINICIA el contenedor.
+          livenessProbe:
+            httpGet:
+              path: /salud
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 256Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: villa-nube
+spec:
+  # NodePort: abre una puerta en el nodo de minikube para entrar desde tu computador.
+  # En la Clase 7 hablamos de qué se expone y qué no.
+  type: NodePort
+  # Reparte entre TODOS los pods con app=villa-nube que estén listos
+  # (sin importar su track: así funciona el canary)
+  selector:
+    app: villa-nube
+  ports:
+    - port: 80
+      targetPort: http

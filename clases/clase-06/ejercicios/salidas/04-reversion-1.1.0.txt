@@ -1,0 +1,12 @@
+# Vuelvo a la versión anterior
+$ kubectl rollout undo deployment/villa-nube
+Warning: resource deployments/villa-nube was previously managed with 'kubectl apply'. Rolling back will not update the kubectl.kubernetes.io/last-applied-configuration annotation, which may cause unexpected behavior on future 'kubectl apply' operations. Consider using 'kubectl apply' with your previous configuration file instead.
+deployment.apps/villa-nube rolled back
+$ kubectl rollout status deployment/villa-nube --timeout=120s
+deployment "villa-nube" successfully rolled out
+$ kubectl get pods -l app=villa-nube
+NAME                          READY   STATUS        RESTARTS   AGE
+villa-nube-6cc8b64b4c-8qldx   1/1     Running       0          107s
+villa-nube-6cc8b64b4c-ff5j4   1/1     Running       0          119s
+villa-nube-6cc8b64b4c-hlhl4   1/1     Running       0          119s
+villa-nube-9697d5664-rhtzf    0/1     Terminating   0          101s

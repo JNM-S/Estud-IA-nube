@@ -1,0 +1,33 @@
+# Resumen del ensayo completo · 2026-12-01
+  ✔ las 4 versiones de villa-nube están en minikube
+  ✔ 3 réplicas listas de 1.0.0
+  ✔ la prueba de humo pasa con 1.0.0
+  ✔ el pod borrado fue reemplazado y vuelve a haber 3 listos
+  ✔ rollout status termina con error (progress deadline)
+  ✔ siguen 3 pods listos atendiendo (los de 1.0.0)
+  ✔ el 100 % de las respuestas es de 1.0.0
+  ✔ de vuelta en 1.0.0 con 3 listos
+  ✔ la actualización a 1.2.0 termina «con éxito»
+  ✔ la prueba de humo detecta el error
+  ✔ radicar responde 500 en 1.2.0
+  ✔ 1.0.0 activa y la prueba de humo pasa
+  ✔ con el canary falla una parte de las peticiones, no todas (13 de 60)
+  ✔ al borrar el canary, todo vuelve a 1.0.0
+  ✔ ningún pod de la API se reinicia
+  ✔ los pods quedan vivos pero NO listos (0/1)
+  ✔ cuando vuelve la base de datos, vuelven solos a estar listos
+  ✔ con la sonda mal diseñada, Kubernetes reinicia los pods (6 reinicios)
+  ✔ deshecho el parche, todo vuelve a funcionar
+  ✔ con el interruptor en verde responde 1.1.0
+  ✔ de vuelta en azul responde 1.0.0, al instante
+  ✔ 2.0.0 funciona
+  ✔ después del rollback, 1.0.0 está «lista» pero radicar falla: los datos no volvieron
+  ✔ el script detecta el error de 1.2.0 y vuelve solo a 1.0.0
+  ✘ la solución del ejercicio es válida
+  ✔ mercado-raices responde 200 en /salud
+  ✔ bici-barrio responde 200 en /salud
+  ✔ biblioteca-barrio responde 200 en /
+ENSAYO CON 1 COMPROBACIONES FALLIDAS
+
+# Nota: el ✘ de «la solución del ejercicio es válida» era de la comprobación (contaba el ____ del comentario del archivo).
+# El dry-run de la solución sí pasó: ver 13-completa-el-deployment.txt. La comprobación ya está corregida.

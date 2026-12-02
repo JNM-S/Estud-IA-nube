@@ -1,0 +1,24 @@
+# Clase 6 · Ejercicio · Una sonda mal diseñada
+# Este parche cambia SOLO la sonda de liveness de Villa Nube: en lugar de preguntar
+# "¿estás vivo?" (/salud), pregunta "¿tu base de datos responde?" (/listo).
+# Parece más completo… ¿qué pasa cuando la base de datos se cae?
+#
+#   kubectl patch deployment villa-nube --patch-file ejercicios/sondas/liveness-mal-disenada.yaml
+#   kubectl scale deployment villa-nube-db --replicas=0        (simula la caída de la base de datos)
+#   kubectl get pods -w                                       (mira la columna RESTARTS; Ctrl+C para salir)
+#   kubectl scale deployment villa-nube-db --replicas=1        (vuelve la base de datos)
+#   kubectl rollout undo deployment villa-nube                 (deshace el parche)
+
+spec:
+  template:
+    spec:
+      containers:
+        - name: api
+          livenessProbe:
+            httpGet:
+              path: /listo        # ← el error de diseño
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3

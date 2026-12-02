@@ -1,0 +1,36 @@
+# Blue-green: cambiar el interruptor del Service
+$ kubectl apply -f ejercicios/blue-green/azul-verde.yaml
+deployment.apps/villa-nube-azul created
+deployment.apps/villa-nube-verde created
+service/villa-nube-bg created
+$ bash scripts/observar.sh http://192.168.49.2:30757 4
+Observando http://192.168.49.2:30757 (salud) · Ctrl+C para terminar
+04:26:24 ✔  200            versión 1.0.0
+04:26:24 ✔  200            versión 1.0.0
+04:26:25 ✔  200            versión 1.0.0
+04:26:25 ✔  200            versión 1.0.0
+
+Resumen (código · versión · cuántas):
+  200 · 1.0.0 · 4
+$ kubectl patch service villa-nube-bg -p {"spec":{"selector":{"app":"villa-nube-bg","color":"verde"}}}
+service/villa-nube-bg patched
+$ bash scripts/observar.sh http://192.168.49.2:30757 4
+Observando http://192.168.49.2:30757 (salud) · Ctrl+C para terminar
+04:26:28 ✔  200            versión 1.1.0
+04:26:28 ✔  200            versión 1.1.0
+04:26:29 ✔  200            versión 1.1.0
+04:26:29 ✔  200            versión 1.1.0
+
+Resumen (código · versión · cuántas):
+  200 · 1.1.0 · 4
+$ kubectl patch service villa-nube-bg -p {"spec":{"selector":{"app":"villa-nube-bg","color":"azul"}}}
+service/villa-nube-bg patched
+$ bash scripts/observar.sh http://192.168.49.2:30757 4
+Observando http://192.168.49.2:30757 (salud) · Ctrl+C para terminar
+04:26:33 ✔  200            versión 1.0.0
+04:26:33 ✔  200            versión 1.0.0
+04:26:34 ✔  200            versión 1.0.0
+04:26:34 ✔  200            versión 1.0.0
+
+Resumen (código · versión · cuántas):
+  200 · 1.0.0 · 4

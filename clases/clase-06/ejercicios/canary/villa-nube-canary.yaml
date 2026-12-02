@@ -1,0 +1,53 @@
+# Clase 6 · Ejercicio · Canary: la versión nueva solo para una parte de los usuarios
+# Un SEGUNDO Deployment, con 1 pod de la versión nueva. Tiene la etiqueta app=villa-nube,
+# así que el Service "villa-nube" le envía tráfico igual que a los 3 pods estables.
+#   3 pods estables + 1 pod canary  →  más o menos 1 de cada 4 peticiones va a la versión nueva
+#
+#   kubectl apply  -f ejercicios/canary/villa-nube-canary.yaml     (empieza el canary)
+#   bash scripts/observar.sh --radicar                             (mira quién responde)
+#   kubectl delete -f ejercicios/canary/villa-nube-canary.yaml     (abortar: el tráfico vuelve al 100 % estable)
+#
+# Si el canary va bien, se actualiza el Deployment principal a la nueva versión y se borra este.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: villa-nube-canary
+  labels:
+    app: villa-nube
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: villa-nube
+      track: canary
+  template:
+    metadata:
+      labels:
+        app: villa-nube      # ← la que mira el Service: por eso recibe tráfico
+        track: canary        # ← la que lo distingue de los pods estables
+    spec:
+      containers:
+        - name: api
+          image: villa-nube:1.2.0
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8080
+              name: http
+          envFrom:
+            - secretRef:
+                name: villa-nube-db
+          env:
+            - name: DB_HOST
+              value: villa-nube-db
+          readinessProbe:
+            httpGet: { path: /listo, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: { path: /salud, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 256Mi }

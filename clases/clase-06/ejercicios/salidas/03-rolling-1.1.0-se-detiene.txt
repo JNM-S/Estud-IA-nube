@@ -1,0 +1,49 @@
+# 1.1.0 no queda lista (falta CANAL_ATENCION): la actualización se detiene
+$ kubectl set image deployment/villa-nube api=villa-nube:1.1.0
+deployment.apps/villa-nube image updated
+$ kubectl rollout status deployment/villa-nube --timeout=150s
+Waiting for deployment "villa-nube" rollout to finish: 1 out of 3 new replicas have been updated...
+error: deployment "villa-nube" exceeded its progress deadline
+$ kubectl get pods -l app=villa-nube -o wide
+NAME                          READY   STATUS    RESTARTS   AGE    IP           NODE       NOMINATED NODE   READINESS GATES
+villa-nube-6cc8b64b4c-8qldx   1/1     Running   0          97s    10.244.0.7   minikube   <none>           <none>
+villa-nube-6cc8b64b4c-ff5j4   1/1     Running   0          109s   10.244.0.4   minikube   <none>           <none>
+villa-nube-6cc8b64b4c-hlhl4   1/1     Running   0          109s   10.244.0.5   minikube   <none>           <none>
+villa-nube-9697d5664-rhtzf    0/1     Running   0          91s    10.244.0.8   minikube   <none>           <none>
+# Mientras tanto, ¿qué ven los usuarios?
+$ bash scripts/observar.sh http://192.168.49.2:32680 10
+Observando http://192.168.49.2:32680 (salud) · Ctrl+C para terminar
+04:21:03 ✔  200            versión 1.0.0
+04:21:03 ✔  200            versión 1.0.0
+04:21:04 ✔  200            versión 1.0.0
+04:21:04 ✔  200            versión 1.0.0
+04:21:05 ✔  200            versión 1.0.0
+04:21:05 ✔  200            versión 1.0.0
+04:21:06 ✔  200            versión 1.0.0
+04:21:06 ✔  200            versión 1.0.0
+04:21:07 ✔  200            versión 1.0.0
+04:21:07 ✔  200            versión 1.0.0
+
+Resumen (código · versión · cuántas):
+  200 · 1.0.0 · 10
+$ sh -c kubectl describe pod villa-nube-9697d5664-rhtzf | sed -n '/Events:/,$p' | tail -8
+  Type     Reason     Age                From               Message
+  ----     ------     ----               ----               -------
+  Normal   Scheduled  96s                default-scheduler  Successfully assigned default/villa-nube-9697d5664-rhtzf to minikube
+  Normal   Pulled     96s                kubelet            spec.containers{api}: Container image "villa-nube:1.1.0" already present on machine and can be accessed by the pod
+  Normal   Created    96s                kubelet            spec.containers{api}: Container created
+  Normal   Started    96s                kubelet            spec.containers{api}: Container started
+  Warning  Unhealthy  96s (x2 over 96s)  kubelet            spec.containers{api}: Readiness probe failed: Get "http://10.244.0.8:8080/listo": dial tcp 10.244.0.8:8080: connect: connection refused
+  Warning  Unhealthy  4s (x19 over 91s)  kubelet            spec.containers{api}: Readiness probe failed: HTTP probe failed with statuscode: 503
+$ kubectl logs villa-nube-9697d5664-rhtzf --tail=5
+2026-12-01 04:20:59,745 ERROR Falta la variable CANAL_ATENCION: no puedo atender
+10.244.0.1 - - [01/Dec/2026:04:20:59 +0000] "GET /listo HTTP/1.1" 503 94 "-" "kube-probe/1.37"
+10.244.0.1 - - [01/Dec/2026:04:21:02 +0000] "GET /salud HTTP/1.1" 200 69 "-" "kube-probe/1.37"
+2026-12-01 04:21:04,745 ERROR Falta la variable CANAL_ATENCION: no puedo atender
+10.244.0.1 - - [01/Dec/2026:04:21:04 +0000] "GET /listo HTTP/1.1" 503 94 "-" "kube-probe/1.37"
+$ kubectl rollout history deployment/villa-nube
+deployment.apps/villa-nube 
+REVISION  CHANGE-CAUSE
+1         1.0.0 · versión estable
+2         1.1.0 · agrega canal de atención
+

@@ -1,6 +1,6 @@
 # Guía · Configurar y usar GitHub Codespaces
 
-Paso a paso para crear, usar y cuidar tu entorno del curso en GitHub Codespaces: un computador en la nube, ya preparado con Python, Docker y Terraform, que abres desde el navegador.
+Paso a paso para crear, usar y cuidar tu entorno del curso en GitHub Codespaces: un computador en la nube, ya preparado con Python, Docker, Terraform, minikube y kubectl, que abres desde el navegador.
 
 ## 1. Qué es Codespaces y por qué lo usamos
 
@@ -8,7 +8,7 @@ Paso a paso para crear, usar y cuidar tu entorno del curso en GitHub Codespaces:
 
 **¿Por qué nos sirve?**
 
-- **Todos con el mismo entorno.** El repositorio trae una receta (`.devcontainer/devcontainer.json`) que instala Python 3.12, Docker y Terraform. Si funciona en el codespace de uno, funciona en el de todos.
+- **Todos con el mismo entorno.** El repositorio trae una receta (`.devcontainer/devcontainer.json`) que instala Python 3.12, Docker, Terraform, minikube y kubectl. Si funciona en el codespace de uno, funciona en el de todos.
 - **Sirve con cualquier equipo.** Un portátil lento, un computador de la oficina sin permisos de administrador o Windows sin WSL 2: si abre un navegador, abre un codespace.
 - **Plan B en clase.** Si Docker Desktop falla en tu equipo, no pierdes la sesión: abres el codespace y sigues con el grupo.
 
@@ -59,7 +59,7 @@ Un **fork** es tu copia personal del repositorio del curso, en tu cuenta. Ahí p
    - **Machine type:** **2-core**. Es suficiente y rinde el doble de horas.
 4. Clic en **Create codespace**.
 
-La primera vez tarda **3 a 5 minutos**: GitHub arma el contenedor con Python, Docker y Terraform. Verás un registro de creación; no cierres la pestaña. Las siguientes veces abre en segundos.
+La primera vez tarda **3 a 5 minutos**: GitHub arma el contenedor con Python, Docker, Terraform y minikube. Verás un registro de creación; no cierres la pestaña. Las siguientes veces abre en segundos.
 
 **Atajo:** el botón **Create codespace on main** crea uno con las opciones por defecto (normalmente 2 núcleos). Úsalo si no quieres elegir nada.
 
@@ -80,10 +80,11 @@ python --version        # Python 3.12.x
 docker --version        # Docker version ...
 docker run hello-world  # debe decir: Hello from Docker!
 terraform version       # Terraform v1.x
+minikube version        # minikube v1.x (desde la Clase 6)
 git remote -v           # debe mostrar TU usuario, no dlemusg
 ```
 
-Si los cuatro responden, estás listo. Si `terraform` dice *command not found*, mira la sección 11 (reconstruir el contenedor).
+Si los cuatro responden, estás listo. Si `terraform` o `minikube` dicen *command not found*, mira la sección 11 (reconstruir el contenedor).
 
 ## 7. Paso 5 · Abre tus aplicaciones: los puertos
 

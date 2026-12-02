@@ -1,0 +1,78 @@
+# Clase 6 · Proyecto de práctica mercado-raices en Kubernetes
+# 1. Construye la imagen dentro de minikube (desde clases/clase-06):
+#      minikube image build -t mercado-raices:1.0.0 ../../proyectos/mercado-raices
+# 2. Despliega:   kubectl apply -f proyectos/mercado-raices.yaml
+# 3. Ábrelo:      minikube service mercado-raices --url
+# Para practicar la actualización, haz un cambio pequeño y visible, construye mercado-raices:1.1.0
+# y sigue el ejercicio 7 de la guía.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mercado-raices
+  labels:
+    app: mercado-raices
+  annotations:
+    kubernetes.io/change-cause: "1.0.0 · primera versión en Kubernetes"
+spec:
+  # OJO: este proyecto guarda sus datos EN MEMORIA. Con 2 réplicas, cada pod tiene su propia
+  # lista: lo que creas en un pod no aparece en el otro, y una actualización borra todo.
+  # ¿Qué le faltaría para poder tener varias réplicas? (Pista: Villa Nube usa PostgreSQL)
+  replicas: 2
+  revisionHistoryLimit: 5
+  progressDeadlineSeconds: 90
+  minReadySeconds: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: mercado-raices
+  template:
+    metadata:
+      labels:
+        app: mercado-raices
+    spec:
+      containers:
+        - name: app
+          image: mercado-raices:1.0.0
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: PEDIDO_MINIMO
+              value: "20000"
+          # Este proyecto no tiene base de datos: "listo" y "vivo" preguntan lo mismo (/salud).
+          # ¿Qué tendría que existir para que fueran preguntas distintas?
+          readinessProbe:
+            httpGet:
+              path: /salud
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+          livenessProbe:
+            httpGet:
+              path: /salud
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          resources:
+            requests: { cpu: 25m, memory: 32Mi }
+            limits: { memory: 192Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mercado-raices
+spec:
+  type: NodePort
+  selector:
+    app: mercado-raices
+  ports:
+    - port: 80
+      targetPort: http

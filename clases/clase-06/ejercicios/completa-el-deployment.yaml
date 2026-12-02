@@ -1,0 +1,49 @@
+# Clase 6 · Ejercicio · Completa el Deployment
+# Es el Deployment de Villa Nube con 8 espacios en blanco (____).
+# Llénalos mirando k8s/02-villa-nube.yaml SOLO si te atascas. Después:
+#
+#   kubectl apply --dry-run=server -f ejercicios/completa-el-deployment.yaml
+#
+# --dry-run=server: Kubernetes revisa el archivo pero NO crea nada (como terraform plan).
+# Si dice "deployment.apps/villa-nube-practica created (server dry run)", está bien escrito.
+
+apiVersion: apps/v1
+kind: ____                              # 1. ¿Qué tipo de objeto mantiene N copias y las actualiza?
+metadata:
+  name: villa-nube-practica
+spec:
+  replicas: ____                        # 2. Quiero 2 copias
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: ____              # 3. Nunca quiero menos copias listas de las que pedí
+  selector:
+    matchLabels:
+      app: villa-nube-practica
+  template:
+    metadata:
+      labels:
+        app: ____                       # 4. Debe coincidir con el selector de arriba
+    spec:
+      containers:
+        - name: api
+          image: villa-nube:____        # 5. La versión estable
+          imagePullPolicy: Never
+          ports:
+            - containerPort: ____       # 6. ¿En qué puerto escucha Villa Nube dentro del contenedor?
+              name: http
+          envFrom:
+            - secretRef:
+                name: villa-nube-db
+          env:
+            - name: DB_HOST
+              value: villa-nube-db
+          readinessProbe:               # ¿Puede recibir tráfico?
+            httpGet:
+              path: ____                # 7. La ruta que revisa la base de datos
+              port: http
+          livenessProbe:                # ¿Está vivo?
+            httpGet:
+              path: ____                # 8. La ruta que solo revisa el proceso
+              port: http

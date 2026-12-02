@@ -13,7 +13,7 @@ Repositorio de trabajo del curso **Capa 2 · Arquitectura en la nube, nivel inte
 | 3 | 2 | Del draft al contenedor: Docker paso a paso | [`clases/clase-03`](clases/clase-03/README.md) |
 | 4 | 2 | Integración continua con GitHub Actions | [`clases/clase-04`](clases/clase-04/README.md) |
 | 5 | 3 | Infraestructura como código y entornos con Terraform | [`clases/clase-05`](clases/clase-05/README.md) |
-| 6 | 3 | Actualización, salud y reversión | Próximamente |
+| 6 | 3 | Actualización, salud y reversión con Kubernetes (minikube) | [`clases/clase-06`](clases/clase-06/README.md) |
 | 7–8 | 4 | Redes, exposición del servicio y observabilidad | Próximamente |
 | 9–10 | 5 | Auditoría, portafolio y defensa | Próximamente |
 
@@ -38,10 +38,17 @@ clases/
     ejercicios/        planes guardados, plantilla, estado de ejemplo y código de la IA
     aws-opcional/      lo mismo en AWS, para quien tiene cuenta
     adr/               plantilla y ejemplo de registro de decisiones
+  clase-06/
+    README.md          guía del estudiante de la Clase 6
+    villa-nube/        la API con cuatro versiones para practicar (1.0.0, 1.1.0, 1.2.0, 2.0.0)
+    k8s/               la base de datos y la API en Kubernetes
+    scripts/           instalación, imágenes, observar, despliegue con reversión y ensayo completo
+    ejercicios/        completar, sondas, canary, blue-green, el agente de IA y salidas guardadas
+    proyectos/         los proyectos de práctica en Kubernetes y la plantilla para el tuyo
 .github/workflows/     los workflows de GitHub Actions (Clase 4 en adelante)
 proyectos/             proyectos de práctica para quien no tiene uno propio
-.devcontainer/         entorno de GitHub Codespaces para todo el curso (Docker y Terraform)
-docs/                  guías de apoyo (Codespaces)
+.devcontainer/         entorno de GitHub Codespaces para todo el curso (Docker, Terraform, minikube y kubectl)
+docs/                  guías de apoyo (Codespaces, minikube)
 ```
 
 Cada carpeta de clase es **completa y funciona sola**: si te atrasas o faltaste, entra a la carpeta de la clase y arranca desde ahí. El laboratorio de una clase parte del de la anterior y le agrega una capa (contenedor, integración continua, despliegue, infraestructura como código, red y observación).
@@ -58,7 +65,7 @@ cd estudia-nube/clases/clase-03/villa-nube
 
 3. Para recibir las carpetas de las clases siguientes, en la carpeta `estudia-nube` escribe `git pull`.
 
-**¿No puedes instalar Docker?** Usa GitHub Codespaces: un editor en el navegador que ya trae Docker y Terraform. Haz primero tu **fork** y crea el codespace desde él, con máquina de 2 núcleos. Paso a paso en la [guía de Codespaces](docs/guia-codespaces.md).
+**¿No puedes instalar Docker?** Usa GitHub Codespaces: un editor en el navegador que ya trae Docker, Terraform y minikube. Haz primero tu **fork** y crea el codespace desde él, con máquina de 2 núcleos. Paso a paso en la [guía de Codespaces](docs/guia-codespaces.md).
 
 ## El caso: Villa Nube
 
