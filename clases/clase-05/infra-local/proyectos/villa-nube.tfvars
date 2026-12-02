@@ -7,5 +7,5 @@ puerto_interno = 8080
 ruta_datos     = "/data"
 
 variables_app = {
-  DIAS_VIGENCIA_DOCUMENTO = "90"
+  DIAS_VIGENCIA_DOCUMENTO = "30"
 }
