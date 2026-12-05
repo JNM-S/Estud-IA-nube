@@ -126,7 +126,59 @@ function pintarEquipo() {
   $("barra").style.background = equipo.color;
   if (document.activeElement !== $("url-app")) $("url-app").value = equipo.url_app || "";
   pintarMisiones();
+  pintarCaos();
 }
+
+// ---------- Carta de caos ----------
+
+let cartaMostrada = null; // id de la carta en pantalla, para animar solo cuando llega una nueva
+
+function pintarCaos() {
+  const caja = $("carta-caos");
+  const c = equipo.caos;
+  if (!c) {
+    caja.classList.add("oculto");
+    cartaMostrada = null;
+    return;
+  }
+  $("caos-titulo").textContent = `${c.carta.emoji} ${c.carta.titulo}`;
+  $("caos-situacion").textContent = c.carta.situacion;
+  $("caos-reto").textContent = c.carta.reto;
+  caja.classList.remove("oculto");
+  if (cartaMostrada !== c.id) {
+    cartaMostrada = c.id;
+    caja.classList.remove("llegando");
+    void caja.offsetWidth;
+    caja.classList.add("llegando");
+    mensaje("msg-caos", "");
+    caja.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (navigator.vibrate) navigator.vibrate([200, 80, 200]);
+  }
+  pintarTiempoCaos();
+}
+
+function pintarTiempoCaos() {
+  if (!equipo || !equipo.caos) return;
+  const limite = new Date(equipo.caos.lanzada_en).getTime() + equipo.caos.minutos * 60000;
+  const restante = Math.round((limite - Date.now()) / 1000);
+  $("caos-tiempo").textContent = restante >= 0 ? `⏳ ${formatearTiempo(restante)}` : `⏰ +${formatearTiempo(-restante)}`;
+  $("caos-tiempo").classList.toggle("vencido", restante < 0);
+}
+
+$("caos-resolver").onclick = async () => {
+  if (!equipo || !equipo.caos) return;
+  $("caos-resolver").disabled = true;
+  try {
+    const r = await api(`/api/equipos/yo/caos/${equipo.caos.id}/resolver`, { metodo: "POST", codigo });
+    equipo = r.equipo;
+    pintarEquipo();
+  } catch (err) {
+    mensaje("msg-caos", err.message);
+  } finally {
+    $("caos-resolver").disabled = false;
+  }
+};
+setInterval(pintarTiempoCaos, 1000);
 
 function pintarMisiones() {
   const contenedor = $("misiones");
@@ -221,7 +273,7 @@ $("salir").onclick = () => {
   location.reload();
 };
 
-// Reloj y sincronización con los compañeros (cada 5 s)
+// Reloj y sincronización con los compañeros y las cartas de caos (cada 5 s)
 const textosEstado = { espera: "Esperando el despegue", corriendo: "Tiempo restante", pausado: "Reloj en pausa", terminado: "¡Tiempo!" };
 setInterval(() => {
   const restante = reloj.restante();
@@ -235,7 +287,12 @@ setInterval(async () => {
   try {
     const r = await api("/api/equipos/yo", { codigo });
     reloj.actualizar(r.evento);
-    if (r.equipo.pasosHechos.join() !== equipo.pasosHechos.join() || r.equipo.participantes.length !== equipo.participantes.length) {
+    const idCaos = (e) => (e.caos ? e.caos.id : null);
+    if (
+      r.equipo.pasosHechos.join() !== equipo.pasosHechos.join() ||
+      r.equipo.participantes.length !== equipo.participantes.length ||
+      idCaos(r.equipo) !== idCaos(equipo)
+    ) {
       equipo = r.equipo;
       pintarEquipo();
     }

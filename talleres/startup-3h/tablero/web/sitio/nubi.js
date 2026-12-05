@@ -69,6 +69,17 @@ const TRUCOS = {
 // Mensajes que dependen de lo que pasa ahora. Cada función devuelve un texto o null si no aplica.
 const CONTEXTO = [
   (t) => {
+    // Cartas de caos en juego: Nubi le habla a un equipo golpeado por un meteorito
+    const golpeados = t.equipos.filter((e) => e.caos);
+    if (!golpeados.length) return null;
+    const e = azar(golpeados);
+    return azar([
+      `${nombreEq(e)}, les cayó «${e.caos.emoji} ${e.caos.titulo}». ¡Ustedes pueden con ese meteorito! ☄️`,
+      `${golpeados.length === 1 ? "Un equipo esquiva" : `${golpeados.length} equipos esquivan`} meteoritos ahora mismo. El caos también se despliega. 😅`,
+      `Consejo anti-meteoritos: lean la carta en voz alta y repartan el trabajo, como en las misiones. 🛡️`,
+    ]);
+  },
+  (t) => {
     const lider = t.equipos.find((e) => e.lugar === 1);
     if (!lider || lider.enOrbita) return null;
     return azar([

@@ -10,6 +10,7 @@
 //   POST /api/equipos/yo/participantes   agrega una persona
 //   PUT  /api/equipos/yo/pasos/:paso     { hecho: true | false }
 //   PUT  /api/equipos/yo/app             { url } enlace de la app en Vercel
+//   POST /api/equipos/yo/caos/:id/resolver   el equipo avisa que resolvió su carta de caos
 // Del facilitador (encabezado X-Pin)
 //   POST   /api/admin/verificar          ¿el PIN es correcto?
 //   POST   /api/admin/reloj              { accion: iniciar | pausar | reanudar | terminar | reiniciar }
@@ -19,12 +20,17 @@
 //   POST   /api/admin/equipos/:id/participantes          { nombre } agrega una persona a ese equipo
 //   DELETE /api/admin/equipos/:id/participantes/:pid     quita una persona (el equipo conserva al menos una)
 //   DELETE /api/admin/equipos/:id        borra un equipo
+//   GET    /api/admin/caos               catálogo de cartas de caos (con la respuesta esperada) y cartas lanzadas
+//   POST   /api/admin/caos               { equipos: [ids] | "todos", carta?: id } lluvia de meteoritos: una carta al azar por equipo
+//   POST   /api/admin/caos/:id/resolver  marca resuelta una carta lanzada
+//   DELETE /api/admin/caos/:id           retira una carta lanzada
 //   POST   /api/admin/limpiar            { confirmar: "BORRAR" } borra equipos y actividad
 
 const crypto = require("crypto");
 const express = require("express");
 const cors = require("cors");
 const M = require("./misiones");
+const C = require("./cartas");
 const { calcularReloj, accionReloj, ajustarDuracion, formatear } = require("./reloj");
 
 const LETRAS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // sin O, 0, I, 1, L: no se confunden al dictarlas
@@ -110,6 +116,8 @@ function crearApp({ db, adminPin = "", origenesPermitidos = [], version = "local
     const participantes = await q("select nombre from participantes where equipo_id = $1 order by id", [equipo.id]);
     const avances = await q("select paso_id, hecho_en from avances where equipo_id = $1", [equipo.id]);
     const hechos = avances.map((a) => a.paso_id).filter((id) => M.pasoPorId.has(id));
+    const caos = await q("select id, carta_id, lanzada_en, resuelta_en from cartas_caos where equipo_id = $1 order by id", [equipo.id]);
+    const activa = caos.find((c) => !c.resuelta_en && C.porId.has(c.carta_id));
     return {
       id: Number(equipo.id),
       codigo: equipo.codigo,
@@ -121,7 +129,42 @@ function crearApp({ db, adminPin = "", origenesPermitidos = [], version = "local
       participantes: participantes.map((p) => p.nombre),
       pasosHechos: hechos,
       ...M.resumen(hechos),
+      caos: activa
+        ? { id: Number(activa.id), lanzada_en: activa.lanzada_en, minutos: C.MINUTOS, carta: C.publica(C.porId.get(activa.carta_id)) }
+        : null,
+      cartasResueltas: caos.filter((c) => c.resuelta_en).length,
     };
+  }
+
+  // Cartas lanzadas con los datos del equipo, para el facilitador
+  async function cartasLanzadas() {
+    const filas = await q(
+      `select c.id, c.equipo_id, c.carta_id, c.lanzada_en, c.resuelta_en, e.nombre, e.icono, e.color
+       from cartas_caos c join equipos e on e.id = c.equipo_id order by c.id desc`
+    );
+    return filas
+      .filter((f) => C.porId.has(f.carta_id))
+      .map((f) => ({
+        id: Number(f.id),
+        equipo: { id: Number(f.equipo_id), nombre: f.nombre, icono: f.icono, color: f.color },
+        carta: C.porId.get(f.carta_id),
+        lanzada_en: f.lanzada_en,
+        resuelta_en: f.resuelta_en,
+      }));
+  }
+
+  async function resolverCarta(cartaId, equipoId = null) {
+    const filas = await q(
+      `update cartas_caos set resuelta_en = now()
+       where id = $1 and resuelta_en is null and ($2::bigint is null or equipo_id = $2::bigint)
+       returning equipo_id, carta_id`,
+      [Number(cartaId) || 0, equipoId]
+    );
+    if (!filas.length) throw new ErrorHttp(404, "Esa carta no está activa");
+    const [{ equipo_id, carta_id }] = filas;
+    const [equipo] = await q("select nombre from equipos where id = $1", [equipo_id]);
+    const carta = C.porId.get(carta_id);
+    await registrarActividad(equipo_id, "caos", `${equipo.nombre} resolvió la carta ${carta.emoji} ${carta.titulo}`, `caos-ok:${carta_id}`);
   }
 
   // ---------- Públicas ----------
@@ -153,13 +196,14 @@ function crearApp({ db, adminPin = "", origenesPermitidos = [], version = "local
     envolver(async (req, res) => {
       const ahora = reloj();
       const evento = await leerEvento();
-      const [equipos, participantes, avances, actividad] = await Promise.all([
+      const [equipos, participantes, avances, actividad, caos] = await Promise.all([
         q("select id, nombre, icono, color, variante, url_app, creado_en from equipos order by creado_en"),
         q("select equipo_id, nombre from participantes order by id"),
         q("select equipo_id, paso_id, hecho_en from avances"),
         q(`select a.id, a.tipo, a.mensaje, a.creado_en, e.nombre as equipo, e.icono, e.color
            from actividad a left join equipos e on e.id = a.equipo_id
            order by a.id desc limit 25`),
+        q("select equipo_id, carta_id from cartas_caos where resuelta_en is null"),
       ]);
 
       const lista = equipos.map((e) => {
@@ -179,6 +223,11 @@ function crearApp({ db, adminPin = "", origenesPermitidos = [], version = "local
           ...r,
           enOrbita: r.misionActual === null,
           ultimoAvance: mios.length ? ultimo.toISOString() : null,
+          caos: (() => {
+            const c = caos.find((x) => String(x.equipo_id) === String(e.id) && C.porId.has(x.carta_id));
+            const carta = c && C.porId.get(c.carta_id);
+            return carta ? { id: carta.id, emoji: carta.emoji, titulo: carta.titulo } : null;
+          })(),
         };
       });
 
@@ -310,6 +359,15 @@ function crearApp({ db, adminPin = "", origenesPermitidos = [], version = "local
     })
   );
 
+  app.post(
+    "/api/equipos/yo/caos/:id/resolver",
+    envolver(async (req, res) => {
+      const equipo = await equipoDelCodigo(req);
+      await resolverCarta(req.params.id, equipo.id);
+      res.json({ equipo: await datosEquipo(equipo) });
+    })
+  );
+
   // ---------- Del facilitador ----------
 
   app.post("/api/admin/verificar", envolver(async (req, res) => (exigirPin(req), res.json({ ok: true }))));
@@ -420,6 +478,86 @@ function crearApp({ db, adminPin = "", origenesPermitidos = [], version = "local
       const borrados = await q("delete from equipos where id = $1 returning id", [Number(req.params.id) || 0]);
       if (!borrados.length) throw new ErrorHttp(404, "Ese equipo no existe");
       res.json({ ok: true });
+    })
+  );
+
+  // ---------- Cartas de caos ----------
+
+  app.get(
+    "/api/admin/caos",
+    envolver(async (req, res) => {
+      exigirPin(req);
+      res.json({ catalogo: C.cartas, lanzadas: await cartasLanzadas() });
+    })
+  );
+
+  // Lluvia de meteoritos: a cada equipo elegido le cae una carta al azar que no haya recibido antes.
+  // Se reparten cartas distintas entre los equipos mientras alcancen. Equipos con una carta sin resolver se saltan.
+  app.post(
+    "/api/admin/caos",
+    envolver(async (req, res) => {
+      exigirPin(req);
+      const { equipos: elegidos = "todos", carta: cartaFija = null } = req.body || {};
+      if (cartaFija && !C.porId.has(cartaFija)) throw new ErrorHttp(400, "Esa carta no existe");
+      const todos = await q("select id, nombre from equipos order by creado_en");
+      const ids = elegidos === "todos" ? null : new Set((Array.isArray(elegidos) ? elegidos : []).map(Number));
+      const objetivo = todos.filter((e) => !ids || ids.has(Number(e.id)));
+      if (!objetivo.length) throw new ErrorHttp(400, "Elige al menos un equipo");
+
+      const previas = await q("select equipo_id, carta_id, resuelta_en from cartas_caos");
+      const usadasEnLluvia = new Set();
+      const caidas = [];
+      const saltados = [];
+      // Orden aleatorio, para que ningún equipo tenga siempre la primera elección
+      for (const e of [...objetivo].sort(() => Math.random() - 0.5)) {
+        const suyas = previas.filter((p) => String(p.equipo_id) === String(e.id));
+        if (suyas.some((p) => !p.resuelta_en)) {
+          saltados.push({ equipo: e.nombre, motivo: "todavía tiene una carta sin resolver" });
+          continue;
+        }
+        const yaRecibidas = new Set(suyas.map((p) => p.carta_id));
+        let opciones = cartaFija ? [cartaFija].filter((c) => !yaRecibidas.has(c)) : C.cartas.map((c) => c.id).filter((c) => !yaRecibidas.has(c));
+        if (!opciones.length) {
+          saltados.push({ equipo: e.nombre, motivo: cartaFija ? "ya recibió esa carta" : "ya recibió todas las cartas" });
+          continue;
+        }
+        const frescas = opciones.filter((c) => !usadasEnLluvia.has(c));
+        if (frescas.length) opciones = frescas;
+        const cartaId = opciones[Math.floor(Math.random() * opciones.length)];
+        usadasEnLluvia.add(cartaId);
+        const [fila] = await q(
+          "insert into cartas_caos (equipo_id, carta_id) values ($1, $2) on conflict do nothing returning id",
+          [e.id, cartaId]
+        );
+        if (!fila) continue;
+        const carta = C.porId.get(cartaId);
+        await registrarActividad(e.id, "caos", `☄️ Un meteorito cayó sobre ${e.nombre}: ${carta.emoji} ${carta.titulo}`, `caos:${cartaId}`);
+        caidas.push({ id: Number(fila.id), equipo: e.nombre, carta });
+      }
+      if (!caidas.length) throw new ErrorHttp(409, `No cayó ningún meteorito: ${saltados.map((s) => `${s.equipo} ${s.motivo}`).join("; ")}`);
+      res.status(201).json({ caidas, saltados });
+    })
+  );
+
+  app.post(
+    "/api/admin/caos/:id/resolver",
+    envolver(async (req, res) => {
+      exigirPin(req);
+      await resolverCarta(req.params.id);
+      res.json({ lanzadas: await cartasLanzadas() });
+    })
+  );
+
+  app.delete(
+    "/api/admin/caos/:id",
+    envolver(async (req, res) => {
+      exigirPin(req);
+      const filas = await q("delete from cartas_caos where id = $1 returning equipo_id, carta_id", [Number(req.params.id) || 0]);
+      if (!filas.length) throw new ErrorHttp(404, "Esa carta no existe");
+      // Libera los anuncios, por si el facilitador la vuelve a lanzar
+      const [{ equipo_id, carta_id }] = filas;
+      await q("delete from actividad where equipo_id = $1 and clave in ($2, $3)", [equipo_id, `caos:${carta_id}`, `caos-ok:${carta_id}`]);
+      res.json({ lanzadas: await cartasLanzadas() });
     })
   );
 

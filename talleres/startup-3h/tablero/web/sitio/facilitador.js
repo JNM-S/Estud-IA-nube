@@ -41,6 +41,8 @@ async function refrescar() {
   $("n-equipos").textContent = t.equipos.length;
   const { equipos: conIds } = await api("/api/admin/equipos", { pin });
   pintarEquipos(t.equipos, new Map(conIds.map((e) => [e.id, e.participantes])));
+  const caos = await api("/api/admin/caos", { pin });
+  pintarCaos(t.equipos, caos);
 }
 
 // Lo que el facilitador está escribiendo en cada equipo: sobrevive al refresco cada 4 s
@@ -211,6 +213,174 @@ $("limpiar").onclick = async () => {
     refrescar();
   } catch (err) {
     mensaje("msg-limpiar", err.message);
+  }
+};
+
+// ---------- Cartas de caos ----------
+
+const caosElegidos = new Set(); // ids de equipos marcados
+let caosConocidos = new Set(); // equipos ya vistos: los nuevos entran marcados
+let ultimasLanzadas = [];
+const abiertas = new Set(); // respuestas desplegadas
+
+function pintarCaos(equipos, { catalogo, lanzadas }) {
+  ultimasLanzadas = lanzadas;
+  // Selector de carta (una sola vez)
+  const select = $("caos-carta");
+  if (select.options.length === 1) {
+    for (const c of catalogo) select.append(new Option(`${c.emoji} ${c.titulo}`, c.id));
+  }
+
+  // Equipos: los nuevos llegan marcados; los que tienen una carta sin resolver no se pueden elegir
+  const activasPorEquipo = new Map(lanzadas.filter((l) => !l.resuelta_en).map((l) => [l.equipo.id, l]));
+  for (const e of equipos) if (!caosConocidos.has(e.id)) caosElegidos.add(e.id);
+  caosConocidos = new Set(equipos.map((e) => e.id));
+  for (const id of [...caosElegidos]) if (!caosConocidos.has(id)) caosElegidos.delete(id);
+
+  const caja = $("caos-equipos");
+  caja.innerHTML = equipos.length ? "" : "<p class='sub'>Aún no hay equipos.</p>";
+  for (const e of equipos) {
+    const activa = activasPorEquipo.get(e.id);
+    const etiqueta = document.createElement("label");
+    etiqueta.className = `caos-equipo${activa ? " ocupado" : ""}`;
+    const casilla = document.createElement("input");
+    casilla.type = "checkbox";
+    casilla.disabled = Boolean(activa);
+    casilla.checked = !activa && caosElegidos.has(e.id);
+    casilla.onchange = () => (casilla.checked ? caosElegidos.add(e.id) : caosElegidos.delete(e.id));
+    etiqueta.append(casilla, document.createTextNode(` ${e.icono} ${e.nombre}`));
+    if (activa) {
+      const ocupado = document.createElement("small");
+      ocupado.textContent = ` ${activa.carta.emoji} en juego`;
+      etiqueta.append(ocupado);
+    }
+    caja.append(etiqueta);
+  }
+
+  // Cartas en juego y resueltas
+  const activas = lanzadas.filter((l) => !l.resuelta_en);
+  const resueltas = lanzadas.filter((l) => l.resuelta_en);
+  const listaActivas = $("caos-activas");
+  listaActivas.innerHTML = activas.length ? "" : "<p class='sub'>Ninguna carta en juego.</p>";
+  for (const l of activas) listaActivas.append(filaCarta(l));
+  $("n-resueltas").textContent = resueltas.length;
+  const listaResueltas = $("caos-resueltas");
+  listaResueltas.innerHTML = "";
+  for (const l of resueltas) listaResueltas.append(filaCarta(l));
+  pintarTiemposCaos();
+}
+
+function filaCarta(l) {
+  const fila = document.createElement("div");
+  fila.className = `carta-lanzada${l.resuelta_en ? " resuelta" : ""}`;
+  const cabecera = document.createElement("div");
+  cabecera.className = "carta-lanzada-cabecera";
+  const titulo = document.createElement("strong");
+  titulo.textContent = `${l.equipo.icono} ${l.equipo.nombre} · ${l.carta.emoji} ${l.carta.titulo}`;
+  const tiempo = document.createElement("time");
+  tiempo.dataset.lanzada = l.lanzada_en;
+  if (l.resuelta_en) {
+    const min = Math.max(1, Math.round((new Date(l.resuelta_en) - new Date(l.lanzada_en)) / 60000));
+    tiempo.textContent = `✅ en ${min} min`;
+  }
+  cabecera.append(titulo, tiempo);
+  if (!l.resuelta_en) {
+    const acciones = document.createElement("div");
+    acciones.className = "acciones";
+    const ok = document.createElement("button");
+    ok.type = "button";
+    ok.textContent = "✅ Resuelta";
+    ok.onclick = () => accionCarta(`/api/admin/caos/${l.id}/resolver`, "POST", `${l.equipo.nombre} resolvió la carta.`);
+    const quitar = document.createElement("button");
+    quitar.type = "button";
+    quitar.textContent = "Retirar";
+    quitar.title = "La carta desaparece sin contar como resuelta";
+    quitar.onclick = () => {
+      if (confirm(`¿Retirar la carta «${l.carta.titulo}» de ${l.equipo.nombre}?`)) accionCarta(`/api/admin/caos/${l.id}`, "DELETE", "Carta retirada.");
+    };
+    acciones.append(ok, quitar);
+    cabecera.append(acciones);
+  }
+  const detalle = document.createElement("details");
+  detalle.open = abiertas.has(l.id);
+  detalle.ontoggle = () => (detalle.open ? abiertas.add(l.id) : abiertas.delete(l.id));
+  const resumen = document.createElement("summary");
+  resumen.textContent = "Reto y respuesta esperada";
+  const reto = document.createElement("p");
+  reto.textContent = `${l.carta.situacion} ${l.carta.reto}`;
+  const respuesta = document.createElement("p");
+  const b = document.createElement("b");
+  b.textContent = "Respuesta esperada: ";
+  respuesta.append(b, document.createTextNode(l.carta.respuesta));
+  detalle.append(resumen, reto, respuesta);
+  fila.append(cabecera, detalle);
+  return fila;
+}
+
+async function accionCarta(ruta, metodo, exito) {
+  try {
+    await api(ruta, { metodo, pin });
+    mensaje("msg-caos", exito, "exito");
+    refrescar();
+  } catch (err) {
+    mensaje("msg-caos", err.message);
+  }
+}
+
+function pintarTiemposCaos() {
+  document.querySelectorAll("#caos-activas time[data-lanzada]").forEach((t) => {
+    const restante = Math.round((new Date(t.dataset.lanzada).getTime() + 5 * 60000 - Date.now()) / 1000);
+    t.textContent = restante >= 0 ? `⏳ ${formatearTiempo(restante)}` : `⏰ +${formatearTiempo(-restante)}`;
+    t.classList.toggle("vencido", restante < 0);
+  });
+}
+setInterval(pintarTiemposCaos, 1000);
+
+$("caos-todos").onclick = () => {
+  document.querySelectorAll("#caos-equipos input:not(:disabled)").forEach((c) => { c.checked = true; c.onchange(); });
+};
+$("caos-ninguno").onclick = () => {
+  document.querySelectorAll("#caos-equipos input").forEach((c) => { c.checked = false; c.onchange(); });
+};
+
+// El botón: un meteorito cruza el cielo, se estrella y entonces se lanzan las cartas
+$("lanzar-meteorito").onclick = async () => {
+  const ocupados = new Set(ultimasLanzadas.filter((l) => !l.resuelta_en).map((l) => l.equipo.id));
+  const equipos = [...caosElegidos].filter((id) => !ocupados.has(id));
+  if (!equipos.length) return mensaje("msg-caos", "Marca al menos un equipo que no tenga una carta en juego.");
+  const boton = $("lanzar-meteorito");
+  boton.disabled = true;
+  mensaje("msg-caos", "");
+
+  const cielo = $("caos-cielo");
+  const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!quieto) {
+    const meteoro = document.createElement("span");
+    meteoro.className = "caos-meteoro";
+    meteoro.textContent = "☄️";
+    cielo.append(meteoro);
+    await new Promise((r) => setTimeout(r, 800));
+    meteoro.remove();
+    const boom = document.createElement("span");
+    boom.className = "caos-boom";
+    cielo.append(boom);
+    setTimeout(() => boom.remove(), 650);
+    const lanzador = cielo.parentElement;
+    lanzador.classList.remove("sacudida");
+    void lanzador.offsetWidth;
+    lanzador.classList.add("sacudida");
+  }
+
+  try {
+    const r = await api("/api/admin/caos", { metodo: "POST", pin, cuerpo: { equipos, carta: $("caos-carta").value || null } });
+    const lista = r.caidas.map((c) => `${c.equipo} (${c.carta.emoji})`).join(", ");
+    const saltos = r.saltados.length ? ` · Sin meteorito: ${r.saltados.map((x) => `${x.equipo}, ${x.motivo}`).join("; ")}` : "";
+    mensaje("msg-caos", `☄️ ¡Impacto! Cayeron ${r.caidas.length} ${r.caidas.length === 1 ? "carta" : "cartas"}: ${lista}${saltos}`, "exito");
+    await refrescar();
+  } catch (err) {
+    mensaje("msg-caos", err.message);
+  } finally {
+    boton.disabled = false;
   }
 };
 

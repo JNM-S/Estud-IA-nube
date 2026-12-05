@@ -1,5 +1,7 @@
 # Cartas de caos
 
+> **Con el tablero en vivo** no hace falta imprimirlas: en `/facilitador` → **☄️ Cartas de caos** → **Lanzar meteorito**, y a cada equipo le cae una al azar en la proyección y en su portátil. Las cartas del tablero están en [`tablero/api/src/cartas.js`](../tablero/api/src/cartas.js): si cambias una aquí, cámbiala también allá.
+
 Imprime cada carta y recórtala. Durante las misiones 2, 3 y 4, cuando un equipo termine antes, saca una carta al azar y entrégasela. Tienen 5 minutos para responder en la cartulina o resolverlo en vivo.
 
 ---

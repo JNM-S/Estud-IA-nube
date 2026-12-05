@@ -9,6 +9,7 @@ let ultimoTablero = null;
 const carriles = new Map(); // id del equipo → elementos del carril
 const cola = []; // celebraciones en espera
 let celebrando = false;
+const esperandoImpacto = new Set(); // equipos con carta de caos cuyo meteorito aún no cae en la proyección
 const CLAVE_SONIDO = "tablero-startup-sonido";
 // Encendido por defecto; se recuerda si el facilitador lo apaga en este computador
 let sonido = (() => { try { return localStorage.getItem(CLAVE_SONIDO) !== "apagado"; } catch { return true; } })();
@@ -77,13 +78,14 @@ function crearCarril(equipo) {
   orbita.append(vaiven);
   cohete.append(orbita);
   const planeta = el("div", "planeta", "🪐");
-  pista.append(estela, cohete, planeta);
+  const chipCaos = el("div", "chip-caos oculto");
+  pista.append(estela, cohete, planeta, chipCaos);
 
   const pct = el("div", "carril-pct", "0%");
   carril.append(info, pista, pct);
   $("carriles").append(carril);
 
-  const c = { carril, lugar, icono, titulo, detalle, hitos, estela, cohete, vaiven, pct, color: null, progreso: -1 };
+  const c = { carril, lugar, icono, titulo, detalle, hitos, estela, cohete, vaiven, pct, chipCaos, color: null, progreso: -1 };
   carriles.set(equipo.id, c);
   return c;
 }
@@ -122,6 +124,11 @@ function pintarCarriles(equipos) {
     c.carril.classList.toggle("en-orbita", e.enOrbita);
     c.cohete.classList.toggle("quieto", e.hechos === 0);
     for (const h of c.hitos) h.punto.classList.toggle("logrado", e.misionesCompletas.includes(h.mision.id));
+    // Carta de caos activa: una etiqueta sobre el carril hasta que la resuelvan
+    const conCarta = Boolean(e.caos) && !esperandoImpacto.has(e.nombre);
+    c.carril.classList.toggle("con-caos", conCarta);
+    c.chipCaos.classList.toggle("oculto", !conCarta);
+    if (e.caos) c.chipCaos.textContent = `☄️ ${e.caos.emoji} ${e.caos.titulo}`;
 
     if (c.progreso !== e.progreso) {
       const f = e.progreso / 100;
@@ -166,7 +173,7 @@ function pintarActividad(actividad) {
     const li = el("li");
     if (a.color) li.style.setProperty("--color", a.color);
     const hora = new Date(a.creado_en).toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" });
-    const emoji = { registro: "👋", mision: "🚀", orbita: "🪐", reloj: "⏱️" }[a.tipo];
+    const emoji = { registro: "👋", mision: "🚀", orbita: "🪐", reloj: "⏱️", caos: /resolvió/.test(a.mensaje) ? "✅" : "" }[a.tipo];
     li.append(el("b", null, `${emoji} `), document.createTextNode(a.mensaje), el("time", null, hora));
     lista.append(li);
   }
@@ -289,6 +296,112 @@ function mostrarPodio() {
   if (top.length) confeti({ lluvia: true, cantidad: 260 });
 }
 
+// ---------- Lluvia de meteoritos (cartas de caos) ----------
+
+const svgMeteorito = () => `
+<svg viewBox="0 0 220 120" class="meteorito-svg" aria-hidden="true">
+  <defs>
+    <linearGradient id="cola-meteoro" x1="0" x2="1">
+      <stop offset="0" stop-color="#ff7a12" stop-opacity="0"/>
+      <stop offset="0.6" stop-color="#ff7a12" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#ffe08a"/>
+    </linearGradient>
+  </defs>
+  <path d="M0 52 Q90 40 168 46 L168 76 Q90 82 0 70 Z" fill="url(#cola-meteoro)"/>
+  <path d="M30 60 Q110 54 170 52 L170 68 Q110 66 30 62 Z" fill="#fff6d6" opacity="0.7"/>
+  <g class="roca">
+    <path d="M160 40 l22 -10 24 8 10 22 -8 24 -24 10 -22 -6 -10 -22z" fill="#5b4636" stroke="#2b1f17" stroke-width="3"/>
+    <circle cx="184" cy="50" r="6" fill="#3a2c22"/><circle cx="198" cy="70" r="4" fill="#3a2c22"/><circle cx="176" cy="74" r="5" fill="#3a2c22"/>
+    <path d="M168 44 l14 -6" stroke="#ffb24d" stroke-width="3" stroke-linecap="round"/>
+  </g>
+</svg>`;
+
+// Varias caídas llegan en la misma consulta: una sola escena con la intro y un meteorito por equipo
+function lluviaDeMeteoritos(caidas) {
+  for (const a of caidas) esperandoImpacto.add(a.equipo);
+  // Con muchos equipos, los meteoritos caen más seguido para no alargar la escena
+  const vuelo = caidas.length > 5 ? 700 : 950;
+  const pausa = caidas.length > 5 ? 650 : 1300;
+  encolar(async () => {
+    const quietos = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!quietos) {
+      // 1. Intro: el cielo se llena de meteoritos
+      const caja = el("div", "intro-meteoros");
+      for (let i = 0; i < 18; i++) {
+        const m = el("div", "meteoro-fondo");
+        m.style.setProperty("--x", `${Math.random() * 120}vw`);
+        m.style.setProperty("--retraso", `${Math.random() * 1.6}s`);
+        m.style.setProperty("--dur", `${0.7 + Math.random() * 0.8}s`);
+        m.style.setProperty("--tam", `${4 + Math.random() * 7}vw`);
+        m.innerHTML = svgMeteorito();
+        caja.append(m);
+      }
+      const titulo = el("p", "titulo-grande titulo-caos", "☄️ ¡LLUVIA DE METEORITOS!");
+      const detalle = el("p", "detalle", `${caidas.length} ${caidas.length === 1 ? "carta de caos cayó" : "cartas de caos cayeron"} sobre la pista. ¡Que no cunda el pánico!`);
+      caja.append(titulo, detalle);
+      sonarMeteorito(1.4);
+      await pantallaCompleta(caja, 2800);
+    }
+
+    // 2. Un meteorito por equipo, que se estrella contra su cohete
+    for (const a of caidas) {
+      const equipo = ultimoTablero && ultimoTablero.equipos.find((e) => e.nombre === a.equipo);
+      const c = equipo && carriles.get(equipo.id);
+      const texto = a.mensaje.replace(/^☄️\s*/, "");
+      const mostrarCarta = () => {
+        esperandoImpacto.delete(a.equipo);
+        if (ultimoTablero) pintarCarriles(ultimoTablero.equipos);
+      };
+      if (!c || quietos) {
+        mostrarCarta();
+        avisoMision({ ...a, icono: "☄️", mensaje: texto, color: "#d112a6" });
+        sonar("pip");
+        await esperar(900);
+        continue;
+      }
+      c.carril.scrollIntoView({ block: "nearest" });
+      const destino = c.cohete.getBoundingClientRect();
+      const x = destino.left + destino.width / 2;
+      const y = destino.top + destino.height / 2;
+      const meteoro = el("div", "meteorito-caida");
+      meteoro.innerHTML = svgMeteorito();
+      document.body.append(meteoro);
+      const angulo = Math.atan2(y + 200, x - innerWidth - 200) * (180 / Math.PI);
+      sonarMeteorito(0.9);
+      await meteoro.animate(
+        [
+          { transform: `translate(${innerWidth + 200}px, -200px) rotate(${angulo}deg) scale(0.6)` },
+          { transform: `translate(${x}px, ${y}px) rotate(${angulo}deg) scale(1)` },
+        ],
+        { duration: vuelo, easing: "cubic-bezier(.55,0,.9,.6)", fill: "forwards" }
+      ).finished;
+      meteoro.remove();
+
+      // ¡Impacto!
+      sonarImpacto();
+      const explosion = el("div", "explosion");
+      explosion.style.left = `${x}px`;
+      explosion.style.top = `${y}px`;
+      for (let i = 0; i < 10; i++) {
+        const chispa = el("span", "chispa");
+        chispa.style.setProperty("--a", `${i * 36 + Math.random() * 20}deg`);
+        explosion.append(chispa);
+      }
+      document.body.append(explosion);
+      setTimeout(() => explosion.remove(), 1200);
+      document.body.classList.remove("temblor");
+      void document.body.offsetWidth;
+      document.body.classList.add("temblor");
+      mostrarCarta();
+      c.carril.classList.add("impactado");
+      setTimeout(() => c.carril.classList.remove("impactado"), 1600);
+      avisoMision({ ...a, icono: "☄️", mensaje: texto, color: "#d112a6" });
+      await esperar(pausa);
+    }
+    document.body.classList.remove("temblor");
+  });
+}
+
 // ---------- Sonido (síntesis simple, sin archivos) ----------
 
 // Cada tipo de notificación tiene su melodía (frecuencias en Hz, una nota cada 0,11 s)
@@ -301,7 +414,67 @@ const MELODIAS = {
   reanudar: [523, 784],               // el reloj vuelve: sube
   fin: [784, 784, 784, 1047],         // ¡tiempo!: fanfarria
   nubi: [1175, 1568],                // aparece Nubi: «bip-bop» suave
+  resuelta: [659, 880, 1175],         // carta de caos resuelta
 };
+
+function contextoAudio() {
+  if (!sonido) return null;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  } catch {
+    return null;
+  }
+  if (audio.state === "suspended") audio.resume().catch(() => {});
+  return audio;
+}
+
+// Silbido que baja: el meteorito cayendo
+function sonarMeteorito(segundos) {
+  const a = contextoAudio();
+  if (!a) return;
+  const t = a.currentTime;
+  const o = a.createOscillator();
+  const g = a.createGain();
+  o.type = "sawtooth";
+  o.frequency.setValueAtTime(1400, t);
+  o.frequency.exponentialRampToValueAtTime(140, t + segundos);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.08, t + 0.1);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + segundos);
+  o.connect(g).connect(a.destination);
+  o.start(t);
+  o.stop(t + segundos + 0.05);
+}
+
+// Golpe grave con ruido: el impacto
+function sonarImpacto() {
+  const a = contextoAudio();
+  if (!a) return;
+  const t = a.currentTime;
+  const largo = Math.floor(a.sampleRate * 0.5);
+  const buffer = a.createBuffer(1, largo, a.sampleRate);
+  const datos = buffer.getChannelData(0);
+  for (let i = 0; i < largo; i++) datos[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / largo, 3);
+  const ruido = a.createBufferSource();
+  ruido.buffer = buffer;
+  const filtro = a.createBiquadFilter();
+  filtro.type = "lowpass";
+  filtro.frequency.value = 900;
+  const gr = a.createGain();
+  gr.gain.value = 0.5;
+  ruido.connect(filtro).connect(gr).connect(a.destination);
+  ruido.start(t);
+  const o = a.createOscillator();
+  const g = a.createGain();
+  o.type = "sine";
+  o.frequency.setValueAtTime(90, t);
+  o.frequency.exponentialRampToValueAtTime(40, t + 0.4);
+  g.gain.setValueAtTime(0.5, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+  o.connect(g).connect(a.destination);
+  o.start(t);
+  o.stop(t + 0.55);
+}
 
 let audio = null;
 function sonar(tipo) {
@@ -377,6 +550,12 @@ async function actualizar() {
     $("g-personas").textContent = t.global.personas;
     $("g-progreso").textContent = `${Math.round(t.global.progreso)}%`;
     $("g-orbita").textContent = t.global.enOrbita;
+    // Las cartas recién caídas no se muestran en el carril hasta que su meteorito se estrelle
+    if (ultimaActividad !== null) {
+      for (const a of t.actividad) {
+        if (a.id > ultimaActividad && a.tipo === "caos" && !/resolvió/.test(a.mensaje)) esperandoImpacto.add(a.equipo);
+      }
+    }
     pintarCarriles(t.equipos);
     pintarRanking(t.equipos);
     pintarActividad(t.actividad);
@@ -384,8 +563,12 @@ async function actualizar() {
     const nuevas = ultimaActividad === null ? [] : t.actividad.filter((a) => a.id > ultimaActividad).reverse();
     if (t.actividad.length) ultimaActividad = Math.max(ultimaActividad || 0, ...t.actividad.map((a) => a.id));
     else if (ultimaActividad === null) ultimaActividad = 0;
+    const meteoros = nuevas.filter((a) => a.tipo === "caos" && !/resolvió/.test(a.mensaje));
+    if (meteoros.length) lluviaDeMeteoritos(meteoros);
     for (const a of nuevas) {
-      if (a.tipo === "mision") celebrarMision(a);
+      if (a.tipo === "caos" && !/resolvió/.test(a.mensaje)) continue; // ya van en la lluvia
+      if (a.tipo === "caos") encolar(async () => { avisoMision({ ...a, icono: "✅" }); sonar("resuelta"); await esperar(700); });
+      else if (a.tipo === "mision") celebrarMision(a);
       else if (a.tipo === "orbita") celebrarOrbita(a);
       else if (a.tipo === "registro") encolar(async () => { avisoMision({ ...a, icono: a.icono }); sonar("registro"); await esperar(700); });
       else if (a.tipo === "reloj" && /Despegue/.test(a.mensaje)) cuentaRegresiva();

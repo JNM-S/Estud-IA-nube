@@ -73,6 +73,21 @@
         <span class="codigo-equipo" id="eq-codigo"></span>
       </div>
 
+      <!-- Carta de caos: aparece cuando el facilitador lanza la lluvia de meteoritos -->
+      <section id="carta-caos" class="carta-caos oculto" aria-live="assertive">
+        <div class="carta-caos-cielo" aria-hidden="true">☄️</div>
+        <p class="carta-caos-etiqueta">¡Les cayó un meteorito! · Carta de caos</p>
+        <h2 id="caos-titulo"></h2>
+        <p class="carta-caos-situacion" id="caos-situacion"></p>
+        <p class="carta-caos-reto"><b>El reto:</b> <span id="caos-reto"></span></p>
+        <div class="carta-caos-pie">
+          <span class="carta-caos-tiempo" id="caos-tiempo">5:00</span>
+          <button type="button" class="boton" id="caos-resolver">✅ ¡Lo resolvimos!</button>
+        </div>
+        <p class="carta-caos-nota">Discútanlo en equipo (o háganlo de verdad si la carta lo pide) y explíquenselo al facilitador.</p>
+        <p class="mensaje" id="msg-caos" role="status"></p>
+      </section>
+
       <div class="estado-reloj" aria-live="polite">
         <div><div class="aviso" id="reloj-estado">Reloj</div><div class="tiempo" id="reloj">--:--</div></div>
         <div style="text-align:right"><div class="aviso">Avance</div><div class="tiempo" id="porcentaje">0%</div></div>

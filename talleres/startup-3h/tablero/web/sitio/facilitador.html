@@ -25,6 +25,38 @@
     .agregar-persona input { flex: 1; min-width: 0; padding: 8px 10px; font-size: 15px; }
     .agregar-persona .boton { padding: 8px 14px; white-space: nowrap; }
     @media (max-width: 520px) { .chips-personas, .agregar-persona { margin-left: 0; } }
+    .caos-panel { border-left: 8px solid var(--naranja); }
+    .caos-equipos-cabecera { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+    .enlace { background: none; border: 0; padding: 0; color: var(--tinta); text-decoration: underline; cursor: pointer; font: inherit; }
+    .caos-equipos { display: flex; flex-wrap: wrap; gap: 8px; }
+    .caos-equipo { display: inline-flex; align-items: center; gap: 6px; border: 2px solid var(--linea); background: #fff; padding: 6px 10px; cursor: pointer; font-size: 15px; }
+    .caos-equipo:has(input:checked) { border-color: var(--tinta); }
+    .caos-equipo.ocupado { opacity: .55; cursor: not-allowed; }
+    .caos-equipo small { color: var(--magenta); font-weight: 700; }
+    .caos-lanzador { position: relative; height: 150px; margin-top: 14px; background: radial-gradient(ellipse at 50% 120%, #1c2a44 0, #050a12 70%); overflow: hidden; display: grid; place-items: end center; padding-bottom: 18px; }
+    .caos-lanzador::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(#fff 1px, transparent 1.5px), radial-gradient(#cbd5e1 1px, transparent 1.5px); background-size: 60px 50px, 90px 70px; background-position: 10px 10px, 40px 30px; opacity: .45; }
+    .caos-boton { position: relative; z-index: 2; font-size: 20px; padding: 14px 26px; background: var(--naranja); color: #000; box-shadow: 0 0 22px rgba(255, 124, 26, .6); }
+    .caos-boton:not(:disabled):hover { transform: scale(1.04); }
+    .caos-cielo { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+    .caos-meteoro { position: absolute; font-size: 54px; left: 105%; top: -30%; filter: drop-shadow(0 0 10px #ff7c1a); animation: caos-cruza .8s cubic-bezier(.55, 0, .9, .6) forwards; }
+    .caos-meteoro::after { content: ""; position: absolute; left: 60%; top: 30%; width: 160px; height: 10px; border-radius: 10px; background: linear-gradient(90deg, #ffe08a, rgba(255, 124, 26, 0)); transform: rotate(-35deg); transform-origin: left center; }
+    @keyframes caos-cruza { to { left: calc(50% - 27px); top: calc(100% - 80px); } }
+    .caos-boom { position: absolute; left: 50%; bottom: 40px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; background: radial-gradient(circle, #fff, #ffe08a 30%, #ff7c1a 55%, rgba(203, 49, 142, .5) 70%, transparent 72%); animation: caos-boom .6s ease-out forwards; }
+    @keyframes caos-boom { to { transform: scale(14); opacity: 0; } }
+    .caos-lanzador.sacudida { animation: sacudida .4s ease-in-out; }
+    @keyframes sacudida { 25% { transform: translate(-6px, 3px); } 50% { transform: translate(6px, -3px); } 75% { transform: translate(-3px, -2px); } }
+    .caos-subtitulo { font-size: 17px; margin: 22px 0 8px; }
+    .carta-lanzada { background: #fff; border-left: 6px solid var(--magenta); padding: 10px 12px; margin-bottom: 8px; }
+    .carta-lanzada.resuelta { border-left-color: var(--verde); }
+    .carta-lanzada-cabecera { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .carta-lanzada-cabecera strong { flex: 1; min-width: 180px; }
+    .carta-lanzada time { font-variant-numeric: tabular-nums; color: var(--texto-suave); font-size: 14px; }
+    .carta-lanzada time.vencido { color: var(--magenta); font-weight: 700; }
+    .carta-lanzada .acciones { display: flex; gap: 6px; }
+    .carta-lanzada .acciones button { background: none; border: 2px solid var(--linea); padding: 4px 10px; cursor: pointer; font-size: 14px; }
+    .carta-lanzada details { margin-top: 6px; font-size: 14px; }
+    .carta-lanzada details p { margin: 6px 0 0; }
+    @media (prefers-reduced-motion: reduce) { .caos-meteoro, .caos-boom, .caos-lanzador.sacudida { animation: none; } }
   </style>
 </head>
 <body>
@@ -83,6 +115,29 @@
           <button class="boton secundario" type="submit">Guardar</button>
         </form>
         <p class="mensaje" id="msg-evento" role="status"></p>
+      </section>
+
+      <section class="tarjeta caos-panel" id="seccion-caos">
+        <h2>☄️ Cartas de caos</h2>
+        <p class="sub" style="font-size:15px; margin-top:0">Lanza un meteorito: a cada equipo elegido le cae una carta de caos al azar (nunca la misma dos veces). La proyección muestra la lluvia y cada equipo ve su carta en el portátil. Tienen 5 minutos.</p>
+        <div class="caos-elegir">
+          <div class="caos-equipos-cabecera">
+            <strong>¿A quién le cae?</strong>
+            <span><button type="button" class="enlace" id="caos-todos">Todos</button> · <button type="button" class="enlace" id="caos-ninguno">Ninguno</button></span>
+          </div>
+          <div id="caos-equipos" class="caos-equipos"></div>
+          <label class="campo" style="margin-top:12px">Carta
+            <select id="caos-carta"><option value="">🎲 Al azar (distinta para cada equipo)</option></select>
+          </label>
+        </div>
+        <div class="caos-lanzador">
+          <div class="caos-cielo" id="caos-cielo" aria-hidden="true"></div>
+          <button type="button" class="boton caos-boton" id="lanzar-meteorito">☄️ Lanzar meteorito</button>
+        </div>
+        <p class="mensaje" id="msg-caos" role="status"></p>
+        <h3 class="caos-subtitulo">En juego</h3>
+        <div id="caos-activas"><p class="sub">Ninguna carta en juego.</p></div>
+        <details class="caos-historial"><summary>Resueltas (<span id="n-resueltas">0</span>)</summary><div id="caos-resueltas"></div></details>
       </section>
 
       <section class="tarjeta">

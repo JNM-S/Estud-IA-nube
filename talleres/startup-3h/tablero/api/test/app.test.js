@@ -142,6 +142,71 @@ test("un equipo no pasa de 6 personas ni queda vacío", async () => {
   assert.match(ultima.cuerpo.error, /al menos una/);
 });
 
+test("lluvia de meteoritos: una carta al azar por equipo, sin respuesta para el equipo", async () => {
+  const otro = await pedir("POST", "/api/equipos", { ...nuevo, nombre: "Nube Paisa", participantes: ["Sara"] });
+  const codigoOtro = otro.cuerpo.codigo;
+
+  assert.strictEqual((await pedir("POST", "/api/admin/caos", {})).estado, 401);
+  const { cuerpo: cat } = await pedir("GET", "/api/admin/caos", null, admin);
+  assert.strictEqual(cat.catalogo.length, 8);
+  assert.ok(cat.catalogo[0].respuesta);
+
+  const lluvia = await pedir("POST", "/api/admin/caos", { equipos: "todos" }, admin);
+  assert.strictEqual(lluvia.estado, 201);
+  assert.strictEqual(lluvia.cuerpo.caidas.length, 2);
+  const [c1, c2] = lluvia.cuerpo.caidas.map((c) => c.carta.id);
+  assert.notStrictEqual(c1, c2, "en una lluvia, cartas distintas mientras alcancen");
+
+  // El equipo ve su carta, pero no la respuesta esperada
+  const { cuerpo: yo } = await pedir("GET", "/api/equipos/yo", null, equipo());
+  assert.ok(yo.equipo.caos.carta.reto);
+  assert.strictEqual(yo.equipo.caos.carta.respuesta, undefined);
+  assert.strictEqual(yo.equipo.caos.minutos, 5);
+
+  // La proyección la muestra y la actividad la anuncia
+  const { cuerpo: t } = await pedir("GET", "/api/tablero");
+  assert.ok(t.equipos.every((e) => e.caos && e.caos.emoji));
+  assert.strictEqual(t.actividad.filter((a) => a.tipo === "caos").length, 2);
+
+  // Con una carta activa, otro meteorito no le cae a ese equipo
+  const repetida = await pedir("POST", "/api/admin/caos", { equipos: "todos" }, admin);
+  assert.strictEqual(repetida.estado, 409);
+  assert.match(repetida.cuerpo.error, /sin resolver/);
+
+  // El equipo la resuelve; otro equipo no puede resolver una carta ajena
+  const ajena = await pedir("POST", `/api/equipos/yo/caos/${yo.equipo.caos.id}/resolver`, null, { "X-Codigo-Equipo": codigoOtro });
+  assert.strictEqual(ajena.estado, 404);
+  const resuelta = await pedir("POST", `/api/equipos/yo/caos/${yo.equipo.caos.id}/resolver`, null, equipo());
+  assert.strictEqual(resuelta.cuerpo.equipo.caos, null);
+  assert.strictEqual(resuelta.cuerpo.equipo.cartasResueltas, 1);
+  assert.ok((await pedir("GET", "/api/tablero")).cuerpo.actividad.some((a) => /resolvió la carta/.test(a.mensaje)));
+
+  // Solo al equipo que ya resolvió le cae un meteorito nuevo, y nunca la misma carta
+  const segunda = await pedir("POST", "/api/admin/caos", { equipos: "todos" }, admin);
+  assert.strictEqual(segunda.cuerpo.caidas.length, 1);
+  assert.strictEqual(segunda.cuerpo.caidas[0].equipo, "Los Cohetes");
+  const primeraMia = lluvia.cuerpo.caidas.find((c) => c.equipo === "Los Cohetes").carta.id;
+  assert.notStrictEqual(segunda.cuerpo.caidas[0].carta.id, primeraMia);
+  assert.strictEqual(segunda.cuerpo.saltados.length, 1);
+
+  // El facilitador resuelve o retira cartas
+  const { cuerpo: lanz } = await pedir("GET", "/api/admin/caos", null, admin);
+  const activaOtro = lanz.lanzadas.find((l) => l.equipo.nombre === "Nube Paisa" && !l.resuelta_en);
+  await pedir("POST", `/api/admin/caos/${activaOtro.id}/resolver`, null, admin);
+  const activaMia = lanz.lanzadas.find((l) => l.equipo.nombre === "Los Cohetes" && !l.resuelta_en);
+  const quitada = await pedir("DELETE", `/api/admin/caos/${activaMia.id}`, null, admin);
+  assert.strictEqual(quitada.cuerpo.lanzadas.filter((l) => !l.resuelta_en).length, 0);
+
+  // Una carta fija a un equipo elegido
+  const recibidas = new Set(lanz.lanzadas.filter((l) => l.equipo.nombre === "Nube Paisa").map((l) => l.carta.id));
+  const nueva = cat.catalogo.find((c) => !recibidas.has(c.id)).id;
+  const fija = await pedir("POST", "/api/admin/caos", { equipos: [otro.cuerpo.equipo.id], carta: nueva }, admin);
+  assert.strictEqual(fija.cuerpo.caidas[0].carta.id, nueva);
+  const yaLaTiene = await pedir("POST", "/api/admin/caos", { equipos: [otro.cuerpo.equipo.id], carta: [...recibidas][0] }, admin);
+  assert.strictEqual(yaLaTiene.estado, 409);
+  assert.strictEqual((await pedir("POST", "/api/admin/caos", { equipos: [], carta: "x" }, admin)).estado, 400);
+});
+
 test("limpiar borra todo y reinicia el reloj", async () => {
   assert.strictEqual((await pedir("POST", "/api/admin/limpiar", { confirmar: "no" }, admin)).estado, 400);
   await pedir("POST", "/api/admin/limpiar", { confirmar: "BORRAR" }, admin);
