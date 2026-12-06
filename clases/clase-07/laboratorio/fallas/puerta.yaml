@@ -1,0 +1,9 @@
+# Falla B · El nombre está bien, pero la puerta (el puerto) no: nadie escucha en 5433.
+# Uso: docker compose -f compose.yaml -f fallas/puerta.yaml up -d
+services:
+  api-1:
+    environment:
+      DB_PORT: "5433"
+  api-2:
+    environment:
+      DB_PORT: "5433"

@@ -1,0 +1,75 @@
+# Clase 7 · Villa Nube "de afán"  ⚠  SOLO PARA EL EJERCICIO 3
+#
+# Funciona. Responde. Las pruebas pasan. Y aun así tiene varias puertas abiertas que nadie necesita.
+# Tu trabajo: encontrarlas sin mirar compose.yaml, y decir qué riesgo trae cada una.
+#
+# Uso (desde clases/clase-07/laboratorio). No lo enciendas al mismo tiempo que compose.yaml:
+#   docker compose -f compose.inseguro.yaml up -d --build
+#   docker compose -f compose.inseguro.yaml ps
+#   docker compose -f compose.inseguro.yaml down -v
+
+name: villa-nube-inseguro
+
+services:
+  balanceador:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./balanceador/nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "8080:8080"
+      - "9000:9000"
+    depends_on:
+      api-1:
+        condition: service_healthy
+      api-2:
+        condition: service_healthy
+
+  api-1:
+    build: ../villa-nube
+    image: villa-nube:clase-07
+    pull_policy: build
+    hostname: api-1
+    environment:
+      APP_VERSION: "1.0.0"
+      DB_HOST: base-datos
+      DB_NAME: tramites
+      DB_USER: tramites
+      DB_PASSWORD: admin
+    ports:
+      - "8081:8080"
+    depends_on:
+      base-datos:
+        condition: service_healthy
+
+  api-2:
+    build: ../villa-nube
+    image: villa-nube:clase-07
+    pull_policy: build
+    hostname: api-2
+    environment:
+      APP_VERSION: "1.0.0"
+      DB_HOST: base-datos
+      DB_NAME: tramites
+      DB_USER: tramites
+      DB_PASSWORD: admin
+    ports:
+      - "8082:8080"
+    depends_on:
+      base-datos:
+        condition: service_healthy
+
+  base-datos:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: tramites
+      POSTGRES_USER: tramites
+      POSTGRES_PASSWORD: admin
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tramites -d tramites"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+# Sin bloque "networks": todos quedan en UNA sola red y todos se ven con todos.

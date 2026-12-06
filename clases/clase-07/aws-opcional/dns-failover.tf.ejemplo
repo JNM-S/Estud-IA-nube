@@ -1,0 +1,53 @@
+# Clase 7 · EJEMPLO PARA LEER (no se aplica): DNS con conmutación ante fallo y por latencia
+# Para usarlo necesitarías un dominio propio en Route 53 y dos balanceadores en dos regiones.
+#
+# La idea: el DNS no solo traduce un nombre a una dirección. También puede DECIDIR cuál dirección dar.
+#
+# ─── A. Conmutación ante fallo (failover) ───
+# tramites.villanube.gov.co responde con la región principal mientras su chequeo de salud esté bien.
+# Si el chequeo falla, el DNS empieza a responder con la región de respaldo.
+
+resource "aws_route53_health_check" "principal" {
+  fqdn              = aws_lb.principal.dns_name
+  type              = "HTTP"
+  resource_path     = "/listo"        # la misma pregunta de la Clase 6: ¿puedes recibir tráfico?
+  port              = 80
+  failure_threshold = 3
+  request_interval  = 30
+}
+
+resource "aws_route53_record" "principal" {
+  zone_id         = var.zona_dns_id
+  name            = "tramites.villanube.gov.co"
+  type            = "A"
+  set_identifier  = "principal"
+  health_check_id = aws_route53_health_check.principal.id
+  failover_routing_policy { type = "PRIMARY" }
+  alias {
+    name                   = aws_lb.principal.dns_name
+    zone_id                = aws_lb.principal.zone_id
+    evaluate_target_health = true
+  }
+}
+
+resource "aws_route53_record" "respaldo" {
+  zone_id        = var.zona_dns_id
+  name           = "tramites.villanube.gov.co"
+  type           = "A"
+  set_identifier = "respaldo"
+  failover_routing_policy { type = "SECONDARY" }
+  alias {
+    name                   = aws_lb.respaldo.dns_name
+    zone_id                = aws_lb.respaldo.zone_id
+    evaluate_target_health = true
+  }
+}
+
+# ─── B. Por latencia ───
+# Mismo nombre, dos registros: a cada usuario le responde la región que le queda más rápida.
+# (Se escribe igual que arriba, cambiando failover_routing_policy por:)
+#   latency_routing_policy { region = "us-east-1" }   # en un registro
+#   latency_routing_policy { region = "sa-east-1" }   # en el otro (São Paulo)
+#
+# Para pensar: ¿cuánto tarda un cambio de DNS en llegar a los usuarios? Busca qué es el TTL.
+# ¿Y qué pasa con la base de datos si la región principal cae? El DNS mueve el tráfico, no los datos.

@@ -1,0 +1,93 @@
+# Clase 7 · Redes, exposición y WAF revisados por el pipeline
+# Cada vez que alguien cambia la carpeta clases/clase-07, GitHub:
+#   1. revisa scripts, archivos de Compose y el Terraform opcional (plan sin cuenta, sin crear nada)
+#   2. corre el ENSAYO COMPLETO de la clase: fronteras de red, capas 7 y 4, tres fallas de conexión,
+#      WAF bloqueando y solo anotando, el laboratorio de afán y los proyectos de práctica
+# Las salidas quedan como artefacto de la ejecución (Actions → la ejecución → Artifacts).
+
+name: Clase 7 · Redes y WAF
+
+on:
+  push:
+    paths:
+      - "clases/clase-07/**"
+      - ".github/workflows/clase-07-redes.yml"
+  pull_request:
+    paths:
+      - "clases/clase-07/**"
+      - ".github/workflows/clase-07-redes.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  revisar:
+    name: Scripts, Compose y Terraform
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: clases/clase-07
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Sintaxis de los scripts
+        run: for f in scripts/*.sh aws-opcional/sin-cuenta/*.sh; do bash -n "$f" && echo "ok $f"; done
+
+      - name: Los archivos de Compose son válidos
+        run: |
+          cd laboratorio
+          docker compose config -q && echo "ok compose.yaml"
+          docker compose -f compose.inseguro.yaml config -q && echo "ok compose.inseguro.yaml"
+          for f in fallas/*.yaml; do docker compose -f compose.yaml -f "$f" config -q && echo "ok $f"; done
+          cd ../proyectos
+          for f in *.yaml; do docker compose -f "$f" config -q && echo "ok $f"; done
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+
+      - name: Terraform opcional · formato, validación y plan sin cuenta
+        working-directory: clases/clase-07/aws-opcional
+        run: |
+          terraform fmt -check -diff
+          terraform init -backend=false -input=false
+          terraform validate
+          bash sin-cuenta/plan-sin-cuenta.sh ensayo-ci pruebas
+          grep -q "Plan: 23 to add" plan-sin-cuenta.txt
+
+      - name: Guardar el plan
+        uses: actions/upload-artifact@v6
+        with:
+          name: plan-aws-clase-07
+          path: clases/clase-07/aws-opcional/plan-sin-cuenta.txt
+
+  ensayo:
+    name: Ensayo completo con Docker
+    needs: revisar
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: clases/clase-07
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Verificar instalación
+        run: bash scripts/verificar-instalacion.sh
+
+      - name: Ensayo de la clase
+        run: bash scripts/ensayo-completo.sh
+
+      - name: Estado de los contenedores (si algo falló)
+        if: failure()
+        run: |
+          docker ps -a
+          cd laboratorio && docker compose logs --tail 60
+
+      - name: Guardar las salidas
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: salidas-clase-07
+          path: clases/clase-07/ejercicios/salidas/
