@@ -54,7 +54,7 @@ resource "aws_vpc" "principal" {
 resource "aws_subnet" "publica" {
   count                   = 2
   vpc_id                  = aws_vpc.principal.id
-  cidr_block              = cidrsubnet("10.20.0.0/16", 8, count.index)      # 10.20.0.0/24 y 10.20.1.0/24
+  cidr_block              = cidrsubnet("10.20.0.0/16", 8, count.index) # 10.20.0.0/24 y 10.20.1.0/24
   availability_zone       = var.zonas[count.index]
   map_public_ip_on_launch = false
   tags                    = { Name = "${local.nombre}-publica-${count.index + 1}", Zona = "publica" }
@@ -161,11 +161,11 @@ resource "aws_vpc_security_group_ingress_rule" "app_a_base_datos" {
 
 # ─── 3. El balanceador de aplicación (capa 7) ───────────────────────────────
 resource "aws_lb" "publico" {
-  name               = "${local.nombre}-alb"
-  load_balancer_type = "application"
-  internal           = false # de cara a internet
-  subnets            = aws_subnet.publica[*].id
-  security_groups    = [aws_security_group.balanceador.id]
+  name                       = "${local.nombre}-alb"
+  load_balancer_type         = "application"
+  internal                   = false # de cara a internet
+  subnets                    = aws_subnet.publica[*].id
+  security_groups            = [aws_security_group.balanceador.id]
   drop_invalid_header_fields = true
 }
 
