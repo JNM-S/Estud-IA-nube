@@ -58,7 +58,7 @@ revisar "sin fallas vuelve a estar lista" "esperar_listo"
 
 titulo "7 · El WAF bloqueando"
 bash "$CLASE/scripts/probar-waf.sh" 2>&1 | tee /tmp/c7_waf | guardar 08-waf-bloquea.txt "bash scripts/probar-waf.sh  (MODSEC_RULE_ENGINE=On)"
-(cd "$LAB" && docker compose logs --no-log-prefix --since 3m borde | grep -iE "modsecurity|942|941" | tail -6 | cut -c1-700) > "$SALIDAS/zz-registro-waf-crudo.txt" 2>&1
+(cd "$LAB" && docker compose logs --no-log-prefix --since 3m borde | grep -F '"transaction"' | tail -2 | cut -c1-6000) > "$SALIDAS/zz-registro-waf-crudo.txt" 2>&1
 revisar "el WAF deja pasar lo normal y bloquea los ataques" "grep -q ' 0 distintas' /tmp/c7_waf"
 
 titulo "8 · El WAF que solo anota"

@@ -29,9 +29,13 @@ prueba "7. Leer archivos del servidor: ../../etc/passwd" $B "$(codigo -G "$URL/s
 prueba "8. Herramienta de ataque conocida (sqlmap)"   $B  "$(codigo -A 'sqlmap/1.8' "$URL/solicitudes")"
 
 titulo "Lo que anotó el WAF (reglas que se activaron)"
+# El registro de auditoría (JSON, una línea por petición) trae cada regla que coincidió:
+# "message":"SQL Injection Attack Detected via libinjection", ... "ruleId":"942100"
+# Las reglas 949110 y 980170 solo suman el puntaje: se omiten para ver las que detectaron algo.
 docker compose logs --no-log-prefix --since 2m borde 2>/dev/null \
-  | grep -E 'ModSecurity|"ruleId"' \
-  | sed -nE 's/.*\[id "([0-9]+)"\].*\[msg "([^"]+)"\].*/  regla \1 · \2/p' \
+  | grep -oE '"message":"[^"]*","details":\{"match":"([^"\\]|\\.)*","reference":"([^"\\]|\\.)*","ruleId":"[0-9]+"' \
+  | sed -E 's/^"message":"([^"]*)".*"ruleId":"([0-9]+)"$/  regla \2 · \1/' \
+  | grep -vE 'regla (949110|980170|980130) ' \
   | sort | uniq -c | sort -rn | head -12
 
 echo
