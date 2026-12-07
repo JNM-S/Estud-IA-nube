@@ -30,8 +30,8 @@ prueba "8. Herramienta de ataque conocida (sqlmap)"   $B  "$(codigo -A 'sqlmap/1
 
 titulo "Lo que anotó el WAF (reglas que se activaron)"
 docker compose logs --no-log-prefix --since 2m borde 2>/dev/null \
-  | grep -oE '\[id "[0-9]+"\][^[]*\[msg "[^"]+"' \
-  | sed -E 's/\[id "([0-9]+)"\][^[]*\[msg "([^"]+)"/  regla \1 · \2/' \
+  | grep -E 'ModSecurity|"ruleId"' \
+  | sed -nE 's/.*\[id "([0-9]+)"\].*\[msg "([^"]+)"\].*/  regla \1 · \2/p' \
   | sort | uniq -c | sort -rn | head -12
 
 echo

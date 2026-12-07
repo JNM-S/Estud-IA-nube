@@ -85,6 +85,10 @@ jobs:
           docker ps -a
           cd laboratorio && docker compose logs --tail 60
 
+      - name: Mostrar las salidas en el registro
+        if: always()
+        run: for f in ejercicios/salidas/*.txt; do echo "<<<ARCHIVO $(basename "$f")"; cat "$f"; echo ">>>FIN"; done
+
       - name: Guardar las salidas
         if: always()
         uses: actions/upload-artifact@v6
