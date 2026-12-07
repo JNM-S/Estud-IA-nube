@@ -46,7 +46,7 @@ titulo "6 · Las tres fallas y las tres preguntas"
 for letra in a b c; do
   case $letra in a) nombre=dns;; b) nombre=puerta;; c) nombre=permiso;; esac
   { bash "$CLASE/scripts/provocar-falla.sh" $letra; echo; echo "\$ bash scripts/tres-preguntas.sh"; bash "$CLASE/scripts/tres-preguntas.sh";
-    echo; echo "\$ docker compose logs --tail 3 api-1"; docker compose logs --no-log-prefix --tail 3 api-1 | cut -c1-220; } 2>&1 \
+    echo; echo "\$ docker compose logs api-1 api-2 | grep \"no disponible\" | tail -1"; docker compose logs --no-log-prefix api-1 api-2 | grep "no disponible" | tail -1 | cut -c1-240; } 2>&1 \
     | tee /tmp/c7_falla_$letra | guardar "07-falla-$letra-$nombre.txt" "bash scripts/provocar-falla.sh $letra  →  bash scripts/tres-preguntas.sh"
 done
 revisar "falla a → diagnóstico de NOMBRE" "grep -q 'falla de NOMBRE' /tmp/c7_falla_a"
