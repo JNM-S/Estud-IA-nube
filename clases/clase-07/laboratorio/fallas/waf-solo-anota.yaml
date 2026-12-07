@@ -1,0 +1,7 @@
+# El WAF en modo "solo anotar": revisa y escribe en el registro, pero NO bloquea.
+# Es como se enciende un WAF nuevo para descubrir falsas alarmas antes de bloquear.
+# Uso: docker compose -f compose.yaml -f fallas/waf-solo-anota.yaml up -d
+services:
+  borde:
+    environment:
+      MODSEC_RULE_ENGINE: DetectionOnly

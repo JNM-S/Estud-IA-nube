@@ -1,0 +1,41 @@
+# Clase 7 · Plantilla: tu proyecto con fronteras de red
+# 1. Copia este archivo en tu proyecto como compose.redes.yaml
+# 2. Reemplaza lo que está en MAYÚSCULAS y borra los servicios que no tengas
+# 3. Antes de escribir cada red, llena la tabla de flujos (plantillas/tabla-de-flujos.md):
+#    cada flecha de la tabla debe poder explicar por qué existe una red compartida.
+
+name: MI-PROYECTO-c7
+
+services:
+  borde:                                  # la única puerta pública
+    image: owasp/modsecurity-crs:nginx-alpine
+    environment:
+      BACKEND: http://app:PUERTO_DE_TU_APP # ej.: 8080 (Python), 3000 (Node), 80 (nginx)
+      PORT: "8080"
+      MODSEC_RULE_ENGINE: "On"            # empieza con DetectionOnly si temes falsas alarmas
+      PARANOIA: "1"
+    ports:
+      - "8080:8080"
+    networks: [publica, aplicacion]
+    depends_on: [app]
+
+  app:
+    build: CARPETA_DE_TU_DOCKERFILE        # ej.: .  o  ./api
+    environment:
+      # La base de datos se nombra por su SERVICIO, nunca por una dirección IP
+      DB_HOST: base-datos
+      DB_PASSWORD: ${DB_PASSWORD}          # en un archivo .env que NO subes a GitHub
+    networks: [aplicacion, datos]          # sin "ports"
+
+  base-datos:                              # bórralo si tu proyecto no tiene base de datos
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    networks: [datos]                      # sin "ports" y solo en la zona de datos
+
+networks:
+  publica: {}
+  aplicacion:
+    internal: true
+  datos:
+    internal: true

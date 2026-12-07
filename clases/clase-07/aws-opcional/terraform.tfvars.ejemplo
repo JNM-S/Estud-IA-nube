@@ -1,0 +1,3 @@
+# Copia este archivo como terraform.tfvars y cambia tu usuario
+responsable = "tu-usuario-de-github"
+entorno     = "pruebas"

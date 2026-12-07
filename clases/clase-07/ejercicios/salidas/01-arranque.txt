@@ -1,0 +1,43 @@
+# docker compose up -d --build  y  docker compose ps
+# Ensayo real del laboratorio · 2026-12-07 01:52 UTC
+
+ Image nginx:1.27-alpine Pulling 
+ Image owasp/modsecurity-crs:nginx-alpine Pulling 
+ Image postgres:16-alpine Pulling 
+ Image nginx:1.27-alpine Pulled 
+ Image owasp/modsecurity-crs:nginx-alpine Pulled 
+ Image postgres:16-alpine Pulled 
+ Image villa-nube:clase-07 Building 
+ Image villa-nube:clase-07 Building 
+ Image villa-nube:clase-07 Built 
+ Image villa-nube:clase-07 Built 
+ Network villa-nube-red_aplicacion Created 
+ Network villa-nube-red_publica Created 
+ Network villa-nube-red_datos Created 
+ Volume villa-nube-red_datos-tramites Created 
+ Container villa-nube-red-base-datos-1 Created 
+ Container villa-nube-red-api-1-1 Created 
+ Container villa-nube-red-api-2-1 Created 
+ Container villa-nube-red-balanceador-1 Created 
+ Container villa-nube-red-borde-1 Created 
+ Container villa-nube-red-base-datos-1 Started 
+ Container villa-nube-red-base-datos-1 Healthy 
+ Container villa-nube-red-base-datos-1 Healthy 
+ Container villa-nube-red-api-2-1 Started 
+ Container villa-nube-red-api-1-1 Started 
+ Container villa-nube-red-api-1-1 Healthy 
+ Container villa-nube-red-api-2-1 Healthy 
+ Container villa-nube-red-balanceador-1 Started 
+ Container villa-nube-red-borde-1 Started 
+ Container villa-nube-red-api-1-1 Healthy 
+ Container villa-nube-red-api-2-1 Healthy 
+ Container villa-nube-red-base-datos-1 Healthy 
+ Container villa-nube-red-balanceador-1 Healthy 
+ Container villa-nube-red-borde-1 Healthy 
+
+SERVICE       STATUS                    PORTS
+api-1         Up 36 seconds (healthy)   8080/tcp
+api-2         Up 36 seconds (healthy)   8080/tcp
+balanceador   Up 30 seconds             80/tcp
+base-datos    Up 40 seconds (healthy)   5432/tcp
+borde         Up 30 seconds (healthy)   0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp

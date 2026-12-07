@@ -1,0 +1,9 @@
+# Falla A · El nombre está mal escrito: "base-dato" en vez de "base-datos".
+# Uso: docker compose -f compose.yaml -f fallas/dns.yaml up -d
+services:
+  api-1:
+    environment:
+      DB_HOST: base-dato
+  api-2:
+    environment:
+      DB_HOST: base-dato

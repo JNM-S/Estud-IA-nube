@@ -14,7 +14,8 @@ Repositorio de trabajo del curso **Capa 2 · Arquitectura en la nube, nivel inte
 | 4 | 2 | Integración continua con GitHub Actions | [`clases/clase-04`](clases/clase-04/README.md) |
 | 5 | 3 | Infraestructura como código y entornos con Terraform | [`clases/clase-05`](clases/clase-05/README.md) |
 | 6 | 3 | Actualización, salud y reversión con Kubernetes (minikube) | [`clases/clase-06`](clases/clase-06/README.md) |
-| 7–8 | 4 | Redes, exposición del servicio y observabilidad | Próximamente |
+| 7 | 4 | Conectividad, acceso y exposición: zonas de red, balanceador, WAF y diagnóstico | [`clases/clase-07`](clases/clase-07/README.md) |
+| 8 | 4 | Telemetría, alertas y respuesta a incidentes | Próximamente |
 | 9–10 | 5 | Auditoría, portafolio y defensa | Próximamente |
 
 ## Talleres
@@ -51,10 +52,18 @@ clases/
     scripts/           instalación, imágenes, observar, despliegue con reversión y ensayo completo
     ejercicios/        completar, sondas, canary, blue-green, el agente de IA y salidas guardadas
     proyectos/         los proyectos de práctica en Kubernetes y la plantilla para el tuyo
+  clase-07/
+    README.md          guía del estudiante de la Clase 7
+    villa-nube/        la API estable (1.0.0): hoy cambia el camino, no la aplicación
+    laboratorio/       tres zonas de red con borde (WAF), balanceador y base de datos; la versión de afán y las fallas
+    scripts/           recorrido, fronteras, exposición, tres preguntas, WAF, capas y el ensayo completo
+    ejercicios/        la propuesta de la IA, el ejercicio para completar y las salidas guardadas
+    proyectos/         los proyectos de práctica detrás de un borde y la plantilla para el tuyo
+    aws-opcional/      la misma red en AWS con Terraform: VPC, grupos de seguridad, ALB y WAF
 .github/workflows/     los workflows de GitHub Actions (Clase 4 en adelante)
 proyectos/             proyectos de práctica para quien no tiene uno propio
 .devcontainer/         entorno de GitHub Codespaces para todo el curso (Docker, Terraform, minikube y kubectl)
-docs/                  guías de apoyo (Codespaces, minikube)
+docs/                  guías de apoyo (Codespaces, minikube, Kubernetes, redes)
 ```
 
 Cada carpeta de clase es **completa y funciona sola**: si te atrasas o faltaste, entra a la carpeta de la clase y arranca desde ahí. El laboratorio de una clase parte del de la anterior y le agrega una capa (contenedor, integración continua, despliegue, infraestructura como código, red y observación).

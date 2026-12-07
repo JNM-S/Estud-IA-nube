@@ -1,0 +1,46 @@
+# Clase 7 · Ejercicio 5 · Completa las fronteras de Mercado Raíces (versión con base de datos)
+#
+# Mercado Raíces crece: ahora guarda los pedidos en PostgreSQL y tiene un panel para la cooperativa.
+# Llena cada ____ con las redes (publica, aplicacion, datos) o con la decisión correcta.
+# Regla: cada servicio va SOLO en las redes que necesita. Si dudas, mira la tabla de flujos.
+#
+#   tienda de barrio → borde → api → base-datos
+#   coordinadora     → borde → panel → api
+#
+# Comprueba tu respuesta: docker compose -f ejercicios/completa/fronteras.yaml config -q
+# (si no sale nada, al menos está bien escrito; si está bien PENSADO lo discutimos en la sala)
+
+name: mercado-raices-ejercicio
+
+services:
+  borde:
+    image: owasp/modsecurity-crs:nginx-alpine
+    environment:
+      BACKEND: http://panel:80
+    ports:
+      - "8080:8080"
+    networks: [____, ____]            # 1. ¿en qué redes vive la única puerta pública?
+
+  panel:
+    image: nginx:1.27-alpine
+    networks: [____]                  # 2. el panel habla con el borde y con la api. ¿Necesita la red de datos?
+
+  api:
+    build: ../../../../proyectos/mercado-raices
+    environment:
+      DB_HOST: ____                   # 3. ¿IP o nombre del servicio?
+    networks: [____, ____]            # 4. ¿quién la llama y a quién llama ella?
+    # 5. ¿la api necesita "ports"? Escribe aquí tu respuesta como comentario: ____
+
+  base-datos:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-clave-de-ejercicio}
+    networks: [____]                  # 6. ¿cuántas redes necesita?
+
+networks:
+  publica: {}
+  aplicacion:
+    internal: ____                    # 7. ¿true o false? ¿Por qué?
+  datos:
+    internal: ____
