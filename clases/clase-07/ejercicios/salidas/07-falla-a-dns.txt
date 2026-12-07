@@ -1,5 +1,5 @@
 # bash scripts/provocar-falla.sh a  →  bash scripts/tres-preguntas.sh
-# Ensayo real del laboratorio · 2026-12-07 00:33 UTC
+# Ensayo real del laboratorio · 2026-12-07 01:53 UTC
 
 Aplicando la configuración «a» a api-1 y api-2…
 
@@ -18,7 +18,5 @@ La api-1 intenta llegar a  base-dato:5432  como usuario tramites
 
 Diagnóstico: falla de NOMBRE (DNS). Revisa cómo se escribe el nombre y si ambos están en la misma red.
 
-$ docker compose logs --tail 3 api-1
-[2026-12-07 00:33:14 +0000] [1] [INFO] Control socket listening at /home/tramites/.gunicorn/gunicorn.ctl
-127.0.0.1 - - [07/Dec/2026:00:33:19 +0000] "GET /salud HTTP/1.1" 200 48 "-" "Python-urllib/3.12"
-172.18.0.4 - - [07/Dec/2026:00:33:22 +0000] "GET /salud HTTP/1.0" 200 48 "-" "curl/8.18.0"
+$ docker compose logs api-1 api-2 | grep "no disponible" | tail -1
+2026-12-07 01:53:34,070 WARNING Base de datos no disponible: failed to resolve host 'base-dato': [Errno -3] Temporary failure in name resolution

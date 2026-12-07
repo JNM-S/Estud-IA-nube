@@ -1,5 +1,5 @@
 # docker compose -f compose.yaml -f fallas/waf-solo-anota.yaml up -d borde  →  bash scripts/probar-waf.sh
-# Ensayo real del laboratorio · 2026-12-07 00:34 UTC
+# Ensayo real del laboratorio · 2026-12-07 01:54 UTC
 
 
 == El WAF está en modo: DetectionOnly ==

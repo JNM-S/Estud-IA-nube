@@ -1,5 +1,5 @@
 # bash scripts/probar-fronteras.sh
-# Ensayo real del laboratorio · 2026-12-07 00:33 UTC
+# Ensayo real del laboratorio · 2026-12-07 01:53 UTC
 
 
 == Fronteras del laboratorio seguro ==

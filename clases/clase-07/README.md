@@ -48,9 +48,96 @@ docker compose build
 ```
 
 - [ ] Apagaste minikube y los laboratorios de clases anteriores: `minikube stop` y `docker ps` (no debe haber nada usando el puerto 8080).
+- [ ] Leíste **«Redes en 10 minutos»** (justo abajo) y respondiste sus cuatro preguntas. Si alguna no te salió, tráela a clase.
 - [ ] Opcional: Platzi M4 · Redes avanzadas y conectividad.
 
 **No puedo usar Docker.** Usa **Codespaces** (la guía está en `docs/guia-codespaces.md`). Si tampoco funciona, haz la clase con las **salidas guardadas** en `ejercicios/salidas/`: son lo que mostró la terminal en un ensayo real de toda la clase. Cada ejercicio te dice cuál leer. Escribe en tu evidencia «analizado con salidas guardadas»: es válido.
+
+### Redes en 10 minutos (léelo antes de la clase)
+
+Si nunca has trabajado con redes, esta sección es para ti. Son seis ideas; con ellas entiendes todo lo que pasa hoy. Al final hay cuatro preguntas para comprobar. Si quieres ir más despacio o más a fondo, la guía temática `docs/guia-redes.md` explica lo mismo con más ejemplos y con su equivalente en AWS, Azure y Google Cloud.
+
+**1 · Dirección IP y puerto: el edificio y el apartamento**
+
+Cada contenedor tiene una **dirección IP**, por ejemplo `172.20.0.3`. Piensa en ella como la dirección de un edificio. Dentro del edificio hay varios apartamentos numerados: los **puertos**. Un programa «atiende» en un puerto: PostgreSQL en el 5432, la API de Villa Nube en el 8080.
+
+Para hablar con un programa necesitas las dos cosas: `172.20.0.3:5432` quiere decir «el edificio 172.20.0.3, apartamento 5432». Si llegas al edificio correcto pero tocas el apartamento equivocado, nadie abre.
+
+**2 · DNS: el directorio**
+
+Nadie se aprende las direcciones IP, y además **cambian**: cada vez que Docker recrea un contenedor, le puede dar otra. Por eso usamos **nombres**. El **DNS** es el directorio que traduce un nombre a una dirección: `base-datos` → `172.20.0.3`.
+
+Docker trae su propio DNS: el **nombre de cada servicio** de `compose.yaml` funciona como nombre de red. Por eso la API se configura con `DB_HOST: base-datos` y no con una IP. Si escribes mal el nombre, el directorio no lo encuentra.
+
+**3 · Las redes de Docker: quién puede ver a quién**
+
+Una **red** es un grupo de contenedores que se pueden ver entre sí. Un contenedor **solo** ve a los que comparten al menos una red con él; para los demás, su nombre no existe. Así se ve en `laboratorio/compose.yaml` (resumido):
+
+```yaml
+services:
+  borde:
+    ports: ["8080:8080"]          # la única puerta publicada en tu computador
+    networks: [publica, aplicacion]
+  balanceador:
+    networks: [aplicacion]
+  api-1:
+    networks: [aplicacion, datos]
+  base-datos:
+    networks: [datos]
+
+networks:
+  publica: {}
+  aplicacion:
+    internal: true                # sin salida a internet y sin puertos publicados
+  datos:
+    internal: true
+```
+
+Léelo así:
+
+| Contenedor | Está en | Puede hablar con |
+| --- | --- | --- |
+| borde | publica, aplicacion | quien llegue por el 8080, y el balanceador |
+| balanceador | aplicacion | el borde y las API. **No** la base de datos |
+| api-1, api-2 | aplicacion, datos | el balanceador y la base de datos |
+| base-datos | datos | solo las API |
+
+Fíjate en el **borde** y en las **API**: están en **dos redes**. Son los **puentes**: lo que pasa de una zona a otra pasa por ellos, y por eso son los que se vigilan (el borde con el WAF). `internal: true` quiere decir que esa red no tiene salida a internet y que nadie de afuera entra por ella.
+
+**4 · Publicar un puerto: abrir una puerta hacia afuera**
+
+Por defecto, un contenedor no se puede alcanzar desde tu computador. La línea `ports` lo cambia:
+
+| Lo que escribes | Quién puede entrar |
+| --- | --- |
+| `ports: ["8080:8080"]` | Cualquiera que alcance tu computador por la red: el wifi de tu casa o de la oficina. En un servidor en la nube, **internet** |
+| `ports: ["127.0.0.1:8080:8080"]` | Solo tu propio computador |
+| Sin `ports` | Nadie de afuera. Solo los contenedores que comparten su red |
+
+El primer número es la puerta en tu computador; el segundo, la del contenedor. `"8081:8080"` quiere decir «lo que llegue a mi 8081, pásalo al 8080 del contenedor».
+
+**5 · Las tres respuestas cuando intentas conectar**
+
+Cuando un programa intenta llegar a otro, pasa por tres preguntas, siempre en este orden:
+
+1. **¿Resuelve el nombre?** Si el DNS no lo encuentra: `failed to resolve host`, `Temporary failure in name resolution` o `Name or service not known`. Nombre mal escrito, o no comparten red.
+2. **¿Conecta a la puerta?** Si llegas al edificio y nadie atiende en ese apartamento: `Connection refused` (rápido). Si nadie contesta nada: `timed out` (tarda); casi siempre un cortafuegos que descarta los paquetes sin avisar.
+3. **¿Me acepta?** Llegaste y alguien atendió, pero dice que no: `password authentication failed`, `403 Forbidden`. Usuario, clave o permiso.
+
+Cada respuesta te dice **dónde no buscar**. Si el nombre no resuelve, cambiar la clave no sirve de nada.
+
+**6 · Capa 4 y capa 7: el sobre y la carta**
+
+Una petición web es como una carta dentro de un sobre. El **sobre** (capa 4, transporte) solo dice de qué dirección y puerto viene, y a cuál va. La **carta** (capa 7, aplicación) dice qué pides: `GET /solicitudes`, con qué datos, desde qué navegador.
+
+Un balanceador de **capa 4** solo mira el sobre: reparte rápido, pero no sabe qué pediste. Uno de **capa 7** abre la carta: puede decidir por la ruta (`/interno` → no), agregar datos y contestar él mismo. Un **WAF** también abre la carta, para buscar ataques escondidos en ella: por eso trabaja en capa 7.
+
+**Compruébalo (respuestas al final de la guía)**
+
+1. La API tiene `DB_HOST: base-dato` (sin la «s»). ¿Cuál de las tres preguntas falla?
+2. ¿Puede el balanceador hablar con la base de datos? ¿Por qué?
+3. ¿Qué diferencia hay entre `ports: ["5432:5432"]` y no escribir `ports`?
+4. Un balanceador debe negar la ruta `/admin`. ¿Lo hace en capa 4 o en capa 7?
 
 ### Las 8 palabras de hoy
 
@@ -131,6 +218,17 @@ docker compose ps
 - [ ] Ves cinco servicios: `borde`, `balanceador`, `api-1`, `api-2` y `base-datos`, todos `Up` (los que tienen chequeo de salud dicen `healthy`).
 - [ ] En la columna `PORTS`, **solo el borde** dice `0.0.0.0:8080->8080/tcp`. Los demás no tienen flecha `->`.
 
+```text
+SERVICE       STATUS                    PORTS
+api-1         Up 36 seconds (healthy)   8080/tcp
+api-2         Up 36 seconds (healthy)   8080/tcp
+balanceador   Up 30 seconds             80/tcp
+base-datos    Up 40 seconds (healthy)   5432/tcp
+borde         Up 30 seconds (healthy)   0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp
+```
+
+**Para entender · cómo leer `PORTS`.** `5432/tcp` **sin flecha** quiere decir «el contenedor atiende en ese puerto, pero solo para su red»: tu computador no lo ve. `0.0.0.0:8080->8080/tcp` **con flecha** quiere decir «lo que llegue al 8080 de mi computador, pásalo al 8080 del contenedor»: esa sí es una puerta hacia afuera. `[::]` es lo mismo en la versión nueva de las direcciones (IPv6). El `80/tcp` del balanceador es un puerto que trae la imagen de nginx y que no usamos: el nuestro escucha en 8080 y 9000.
+
 **Predice antes de ver.** Si solo el borde tiene un puerto publicado, ¿cómo llega tu petición a la API? ______________________
 
 **Paso 2 · Las pruebas de siempre, ahora pasando por el borde**
@@ -161,6 +259,8 @@ Verás algo así (las direcciones cambian en tu computador):
 - [ ] Responden **las dos copias**, una y otra vez: el balanceador reparte.
 - [ ] En el registro del balanceador, la columna `desde=` **no** es tu computador: es la dirección del **borde**.
 
+**Para entender · las columnas.** `Copia` sale de la respuesta de `/salud` de la API (`"pod":"api-1"`). `X-Atendido-Por` es una **cabecera**: una línea extra que el balanceador agrega a la respuesta con la dirección de la copia que atendió. Las dos dicen lo mismo de dos formas: una la escribe la aplicación y otra la escribe la red. Si alguna vez no coinciden, alguien está mintiendo… o hay otro balanceador en medio.
+
 **Piensa como arquitecto.** Cada capa solo conoce a su vecina: la API ve al balanceador, el balanceador ve al borde, el borde ve al usuario. ¿Qué ventaja tiene eso si alguien logra entrar a una de las capas? ¿Y qué desventaja tiene cuando quieres saber qué usuario hizo una petición? ______________________
 
 > **Sin Docker:** `ejercicios/salidas/01-arranque.txt`, `02-verificar.txt` y `03-recorrido.txt`.
@@ -184,6 +284,16 @@ cd ..
 bash scripts/que-esta-expuesto.sh
 ```
 
+```text
+Contenedor                          Puertos publicados
+villa-nube-inseguro-balanceador-1   0.0.0.0:8080->8080/tcp 0.0.0.0:9000->9000/tcp
+villa-nube-inseguro-api-2-1         0.0.0.0:8082->8080/tcp
+villa-nube-inseguro-api-1-1         0.0.0.0:8081->8080/tcp
+villa-nube-inseguro-base-datos-1    0.0.0.0:5432->5432/tcp
+```
+
+Compáralo con el laboratorio seguro, donde solo el borde tiene un puerto publicado (`ejercicios/salidas/05-expuesto-seguro.txt`).
+
 **Paso 2 · Haz la lista** sin mirar `compose.yaml`. Abre `laboratorio/compose.inseguro.yaml` y la salida de `que-esta-expuesto.sh`:
 
 | # | ¿Qué está expuesto? | ¿Quién lo necesita desde afuera? | ¿Qué riesgo trae? |
@@ -192,6 +302,9 @@ bash scripts/que-esta-expuesto.sh
 | 2 | | | |
 | 3 | | | |
 | 4 | | | |
+| 5 | | | |
+
+Pista: además del 8080, que sí se necesita, hay puertas publicadas que nadie usa desde afuera. Y faltan dos cosas: mira qué servicio de `compose.yaml` no aparece aquí, y busca el bloque `networks`.
 
 **Paso 3 · Compruébalo**
 
@@ -225,7 +338,15 @@ cd laboratorio && docker compose -f compose.inseguro.yaml down -v && cd ..
 cd laboratorio && docker compose up -d && cd ..
 ```
 
-**Paso 2 · Completa la tabla de flujos de Villa Nube.** Mira el diagrama del inicio y `laboratorio/compose.yaml` (busca `networks:` en cada servicio).
+**Paso 2 · Completa la tabla de flujos de Villa Nube.** Mira el diagrama del inicio y `laboratorio/compose.yaml` (busca `networks:` en cada servicio). Dos personas pueden hablar solo si comparten una red: cada red compartida es una flecha posible.
+
+Así se escribe la razón de una fila:
+
+| Así no | Así sí |
+| --- | --- |
+| «Para que funcione» | «Para que el ciudadano pueda radicar su solicitud desde su casa» |
+| «Conexión a la base de datos» | «Para guardar y leer las solicitudes radicadas» |
+| «Porque sí» | Si no encuentras la razón, quizá la flecha sobra |
 
 | # | Origen | Destino | Puerto | Por qué lo necesita |
 | --- | --- | --- | --- | --- |
@@ -252,17 +373,19 @@ bash scripts/probar-fronteras.sh
 - [ ] Las cinco comprobaciones permitidas dicen `CONECTA`.
 - [ ] Las seis denegadas dicen `NO CONECTA` o `NO RESUELVE`.
 
+**Para entender · tres formas de «no».** `NO CONECTA` desde tu computador: no hay puerta publicada. `NO RESUELVE` desde una zona: el nombre no existe para quien pregunta, porque no comparten red. En la nube verías una tercera: `SIN RESPUESTA` (timed out), cuando una regla de cortafuegos descarta los paquetes en silencio.
+
 **Paso 4 · Lee una fila con atención.** «zona aplicación → base-datos: NO RESUELVE». El balanceador ni siquiera puede **preguntar** por la base de datos: para él, ese nombre no existe. ¿Por qué eso es más fuerte que una regla que dice «prohibido»? ______________________
 
 **Piensa como arquitecto.** Cada fila de tu tabla debería poder decir **por qué** existe. Si una flecha no tiene razón de negocio, sobra. ¿Hay alguna flecha en la tabla de Villa Nube que quitarías? ______________________
 
 > **Sin Docker:** `ejercicios/salidas/04-fronteras-seguro.txt` y `05-expuesto-seguro.txt`.
 
-## Ejercicio 5 · Las tres fallas y las tres preguntas
+## Ejercicio 5 · Las tres preguntas con una falla real
 
-*En parejas · 20 minutos.* Una persona provoca la falla; la otra diagnostica sin mirar. Después cambian.
+*Con el profesor y en parejas · 15 minutos en clase. Las fallas B y C quedan para casa.*
 
-**Qué vas a aprender:** a distinguir una falla de **nombre**, de **puerta** y de **permiso** por sus síntomas, en orden, sin abrir nada.
+**Qué vas a aprender:** a diagnosticar una conexión que falla haciendo las tres preguntas en orden, sin abrir nada.
 
 ![Las tres preguntas](img/tres-preguntas.png)
 
@@ -278,38 +401,64 @@ Lo que ve un ciudadano:
   GET /listo  → 503   {"estado":"no_listo","motivo":"base de datos no disponible"}
 ```
 
-**Paso 2 · Predice antes de diagnosticar.** `/salud` responde y `/listo` no. ¿Cuál de las tres preguntas crees que va a fallar? Escríbelo: ______________________
+**Paso 2 · Predice antes de diagnosticar.** `/salud` responde y `/listo` no. Recuerda la Clase 6: la API está **viva**, pero no **lista**. ¿Cuál de las tres preguntas crees que falla? Escríbelo antes de seguir: ______________________
 
 **Paso 3 · Diagnostica**
 
 ```bash
 bash scripts/tres-preguntas.sh
-cd laboratorio && docker compose logs --tail 5 api-1 && cd ..
 ```
 
-**Paso 4 · Repite con las fallas B y C** y completa la tabla:
+```text
+La api-1 intenta llegar a  base-dato:5432  como usuario tramites
 
-| Falla | /listo | ¿Qué pregunta falló? | El mensaje de error (la parte que importa) | ¿Qué cambiarías? |
-| --- | --- | --- | --- | --- |
-| A | | | | |
-| B | | | | |
-| C | | | | |
+1. ¿Resuelve el nombre?  (DNS)
+   ✘ no: [Errno -3] Temporary failure in name resolution
 
-**Paso 5 · Deja todo como estaba**
+Diagnóstico: falla de NOMBRE (DNS). Revisa cómo se escribe el nombre y si ambos están en la misma red.
+```
+
+El script se detuvo en la primera pregunta: si el nombre no existe, no tiene sentido preguntar por la puerta ni por la clave.
+
+**Paso 4 · Encuentra lo mismo en el registro de la API.** El script es una ayuda; en tu proyecto no lo vas a tener. La API escribe lo mismo cada vez que alguien le pregunta `/listo`:
+
+```bash
+cd laboratorio
+docker compose logs api-1 api-2 | grep "no disponible" | tail -1
+cd ..
+```
+
+```text
+2026-12-07 01:53:34,070 WARNING Base de datos no disponible: failed to resolve host 'base-dato': [Errno -3] Temporary failure in name resolution
+```
+
+Lee la línea de derecha a izquierda: **qué pasó** (`Temporary failure in name resolution`: el DNS no encontró el nombre), **con qué nombre** (`base-dato`) y **quién lo dice** (la API, con `WARNING`). Ahora mira `laboratorio/fallas/dns.yaml`: ¿qué le cambió a la API?
+
+**Paso 5 · Arréglalo y comprueba**
 
 ```bash
 bash scripts/provocar-falla.sh ninguna
 ```
 
-**Para entender.** Las tres fallas dan el **mismo síntoma** al usuario (503) y el mismo mensaje en `/listo`. La diferencia está en el registro y en el orden de las preguntas:
+- [ ] `GET /listo → 200`. Arreglarlo fue **devolver el nombre correcto**, no abrir una puerta.
 
-- **¿Resuelve el nombre?** Si no, ningún puerto ni clave importa: el nombre no existe para quien pregunta. Revisa cómo se escribe y si ambos están en la misma red.
-- **¿Conecta a la puerta?** `refused` (rechazada) quiere decir «llegué, pero nadie atiende en ese puerto». `timed out` (sin respuesta) quiere decir «algo en el camino descarta los paquetes»: casi siempre un cortafuegos o una regla.
+**Para entender.** Las fallas A, B y C dan el **mismo síntoma** al usuario (503) y el mismo mensaje en `/listo`. Lo que cambia es el registro y la pregunta que falla:
+
+- **¿Resuelve el nombre?** Si no, ningún puerto ni clave importa. Revisa cómo se escribe y si ambos están en la misma red.
+- **¿Conecta a la puerta?** `Connection refused` (rápido) quiere decir «llegué, pero nadie atiende en ese puerto». `timed out` (tarda) quiere decir «nadie contestó»: casi siempre un cortafuegos o una regla que descarta los paquetes.
 - **¿Me acepta?** Llegaste y alguien atendió, pero dijo que no: usuario, clave o permiso.
 
 Ninguna de las tres se arregla publicando el puerto de la base de datos. Abrir todo solo esconde la pregunta.
 
-> **Sin Docker:** `ejercicios/salidas/07-falla-a-dns.txt`, `07-falla-b-puerta.txt` y `07-falla-c-permiso.txt`. Ojo: el nombre del archivo dice la respuesta. Predice primero.
+**Para casa · las fallas B y C (15 minutos).** Con el laboratorio encendido, repite los pasos 1 a 5 con `provocar-falla.sh b` y después con `c`. Si no tienes Docker, usa las salidas guardadas, pero **predice antes de abrirlas**: el nombre del archivo dice la respuesta.
+
+| Falla | /listo | ¿Qué pregunta falló? | La parte del mensaje que importa | ¿Qué cambió en `laboratorio/fallas/`? |
+| --- | --- | --- | --- | --- |
+| A | 503 | 1 · nombre | `Temporary failure in name resolution` | `DB_HOST: base-dato` |
+| B | | | | |
+| C | | | | |
+
+> **Sin Docker:** `ejercicios/salidas/07-falla-a-dns.txt` (en clase); `07-falla-b-puerta.txt` y `07-falla-c-permiso.txt` (para casa).
 
 ## Ejercicio 6 · El WAF y las dos capas del balanceador
 
@@ -328,6 +477,28 @@ bash scripts/probar-waf.sh
 - [ ] Las peticiones normales pasan (200 y 201), también el apellido con apóstrofo `O'Connor`.
 - [ ] Los cinco ataques reciben `403`: nunca llegaron a la aplicación.
 - [ ] Al final aparecen las **reglas** que se activaron, con su número y su mensaje.
+
+```text
+  Peticiones normales (deben pasar):
+  ✔  1. Listar solicitudes                                esperado: 200  obtenido: 200
+  ✔  2. Radicar una solicitud                             esperado: 201  obtenido: 201
+  ✔  3. Un apellido con apóstrofo: O'Connor              esperado: 201  obtenido: 201
+
+  Peticiones de ataque (el WAF debe detenerlas):
+  ✔  4. Inyección SQL en la URL:  ' OR '1'='1            esperado: 403  obtenido: 403
+  ✔  5. Inyección SQL: UNION SELECT                      esperado: 403  obtenido: 403
+  ✔  6. Script en el nombre (XSS)                         esperado: 403  obtenido: 403
+  ✔  7. Leer archivos del servidor: ../../etc/passwd      esperado: 403  obtenido: 403
+  ✔  8. Herramienta de ataque conocida (sqlmap)           esperado: 403  obtenido: 403
+
+== Lo que anotó el WAF (reglas que se activaron) ==
+      2   regla 942100 · SQL Injection Attack Detected via libinjection
+      2   regla 930110 · Path Traversal Attack (/../) or (/.../)
+      1   regla 941100 · XSS Attack Detected via libinjection
+      ...
+```
+
+**Para entender · cómo decide el WAF.** El WAF no tiene una lista de «peticiones malas». Tiene cientos de **reglas**, y cada una busca una señal: comillas seguidas de `OR`, la palabra `<script>`, un `../` para subir de carpeta. Cada regla que coincide **suma puntos**. Con 5 puntos (`ANOMALY_INBOUND`), la petición se bloquea con `403`. Por eso `O'Connor` pasa: un apóstrofo solo no suma lo suficiente. Los números dicen la familia: 942 es inyección SQL, 941 scripts (XSS), 930 lectura de archivos, 913 herramientas de ataque.
 
 **Paso 2 · Pásalo a «solo anotar»**
 
@@ -349,10 +520,24 @@ bash scripts/capas.sh
 
 ![Capa 7 y capa 4](img/capas.png)
 
+```text
+  Ruta                   Puerta Cód. Capa      X-Atendido-Por       Respuesta
+  /salud                 8080   200   capa-7    172.18.0.3:8080      {"estado":"ok","pod":"api-2","version":"1.0.0"}
+  /salud                 9000   200   -         -                    {"estado":"ok","pod":"api-1","version":"1.0.0"}
+
+  /balanceador/salud     8080   200   -         -                    balanceador ok
+  /balanceador/salud     9000   404   -         -                    <!doctype html>
+
+  /interno/reportes      8080   403   -         -                    <html>
+  /interno/reportes      9000   404   -         -                    <!doctype html>
+```
+
 | Ruta | Capa 7 (8080) | Capa 4 (9000) | ¿Por qué la diferencia? |
 | --- | --- | --- | --- |
 | `/interno/reportes` | | | |
 | `/balanceador/salud` | | | |
+
+**Para entender · por qué 404 en capa 4.** Por el 9000 la petición llega intacta a la API, porque el balanceador no la leyó. La API no tiene ninguna ruta `/interno` ni `/balanceador`, así que responde `404` (no existe). Por el 8080 el balanceador sí leyó la ruta y decidió antes: `403` (prohibido) o contestó él mismo. Ojo con la diferencia: **404** es «no existe», **403** es «existe, pero no puedes».
 
 **Para entender.** Un WAF **en modo solo anotar** es un control **diseñado**, no **aplicado**: tu sistema tiene un WAF, pero no detiene nada. Se usa a propósito al encender un WAF nuevo, para descubrir qué peticiones legítimas bloquearía (falsas alarmas) antes de bloquear de verdad. El riesgo es olvidarlo así. En tu evidencia, escribe siempre en qué modo está.
 
@@ -362,13 +547,15 @@ bash scripts/capas.sh
 
 ## Ejercicio 7 · Tu proyecto: flujos, riesgos y fronteras
 
-*Individual o en equipo · 25 minutos.* Es la evidencia de la clase.
+*Individual o en equipo · 30 minutos.* Es la evidencia de la clase.
 
 **Qué vas a aprender:** a aplicar lo de hoy en tu propio servicio y a declarar con honestidad qué está aplicado y qué es diseño.
 
+**Antes de empezar, mira cómo se ve una evidencia bien hecha:** `plantillas/ejemplo-resuelto-patitas.md`, una clínica veterinaria inventada. Fíjate en tres cosas: cada flecha tiene una razón del negocio, cada control dice si está aplicado o es diseño, y cada riesgo dice lo que su control **no** resuelve.
+
 **Paso 1 · Copia la plantilla.** `plantillas/tabla-de-flujos.md` → en tu proyecto, `docs/red-clase-07.md`.
 
-**Paso 2 · Llena las partes 1 a 3:** el recorrido, los flujos necesarios y lo que queda expuesto.
+**Paso 2 · Llena las partes 1 a 3:** el recorrido, los flujos necesarios y lo que queda expuesto. Empieza por dibujar el recorrido con flechas, de izquierda a derecha; cada flecha es una fila de la tabla.
 
 **Paso 3 · Pon tu proyecto detrás de un borde.**
 
@@ -381,9 +568,36 @@ curl -s -o /dev/null -w '%{http_code}\n' -G http://localhost:8080/productos --da
 docker compose -f mercado-raices.yaml down
 ```
 
-- Si tienes **proyecto propio**, copia `proyectos/mi-proyecto.plantilla.yaml` y reemplaza lo que está en MAYÚSCULAS. Cada red que escribas debe corresponder a una flecha de tu tabla.
+- Si tienes **proyecto propio**, sigue estos pasos:
 
-**Paso 4 · Dos riesgos y sus controles** (parte 4 de la plantilla). Ejemplos de riesgos: «la base de datos queda alcanzable desde internet», «un ataque de inyección llega a la API», «la clave de la base de datos está en el repositorio», «una sola IP hace miles de peticiones». Para cada uno: un control y lo que ese control **no** resuelve.
+1. **Copia la plantilla** en la carpeta de tu proyecto, al lado de tu `Dockerfile`: `proyectos/mi-proyecto.plantilla.yaml` → `compose.redes.yaml`.
+2. **El borde.** En `BACKEND` escribe `http://app:` y el puerto en que escucha tu aplicación **dentro** del contenedor: 8080 si es Python como Villa Nube, 3000 si es Node, 80 si es nginx con un sitio estático. Si no sabes cuál es, mira la línea `EXPOSE` de tu `Dockerfile`.
+3. **La app.** En `build` escribe la carpeta donde está tu `Dockerfile` (casi siempre `.`). Borra la línea `ports` si la tenías en otro Compose: hoy solo se publica el borde.
+4. **¿Tienes base de datos?** Si no, borra el servicio `base-datos`, la red `datos` y las líneas `DB_HOST` y `DB_PASSWORD`. Dos zonas están bien. Si sí, crea un archivo `.env` con `DB_PASSWORD=una-clave-tuya` y agrégalo a `.gitignore`.
+5. **Revisa que esté bien escrito:** `docker compose -f compose.redes.yaml config -q`. Si no sale nada, está bien. Si sale un error, dice la línea.
+6. **Enciende y prueba:**
+
+```bash
+docker compose -f compose.redes.yaml up -d --build
+docker compose -f compose.redes.yaml ps                # solo el borde con flecha ->
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/
+docker compose -f compose.redes.yaml down
+```
+
+Si recibes `502`, el borde no llega a tu app: revisa el puerto de `BACKEND` (paso 2) y corre `docker compose -f compose.redes.yaml logs app`. Si recibes `403` en una petición normal, es una falsa alarma del WAF: anota la regla y sigue con `MODSEC_RULE_ENGINE: DetectionOnly`.
+
+Cada red que escribas debe corresponder a una flecha de tu tabla.
+
+**Paso 4 · Dos riesgos y sus controles** (parte 4 de la plantilla). Un riesgo bien escrito dice **qué podría pasar, a quién afecta y por dónde entraría**: no «hackers», sino «alguien envía una inyección SQL en el formulario público y lee los datos de todos los usuarios». Ideas para empezar:
+
+| Riesgo | Un control posible | Lo que ese control NO resuelve |
+| --- | --- | --- |
+| La base de datos queda alcanzable desde afuera | Sin `ports` y solo en la red `datos` | Un atacante que ya entró a la API sí llega a ella |
+| Un ataque de inyección llega a la API | WAF con OWASP CRS en el borde | Ataques sin regla y errores de lógica de la app |
+| La clave de la base de datos está en el repositorio | `.env` fuera de Git (`.gitignore`) | Una clave que ya se subió sigue en el historial: hay que cambiarla |
+| Una misma IP hace miles de peticiones | Límite por IP (en AWS WAF; en nginx `limit_req`) | Muchas IP distintas a la vez |
+
+Para cada riesgo: probabilidad, impacto, un control, si está **aplicado o es diseño**, y lo que **no** resuelve.
 
 **Paso 5 · Dos comprobaciones** (parte 5): una permitida y una denegada, con el comando y el resultado. Ejemplo denegado: `curl -s -o /dev/null -w '%{http_code}' -G http://localhost:8080/ --data-urlencode "q=' OR '1'='1"` → `403`.
 
@@ -436,6 +650,7 @@ Copia la plantilla de la Clase 5 (`clases/clase-05/adr/plantilla-adr.md`) como `
 
 **Antes de la Clase 8**
 
+- [ ] Hiciste las **fallas B y C** del ejercicio 5 y llenaste su tabla.
 - [ ] Tu tabla de flujos (`docs/red-clase-07.md`), tu archivo de Compose y tu `ADR-003` están en GitHub.
 - [ ] En la parte 6 de la tabla escribiste qué **señal** te diría si una falla es de versión o de conexión.
 - [ ] Apaga el laboratorio cuando no lo uses: `cd laboratorio && docker compose down`.
@@ -481,11 +696,19 @@ cd laboratorio && docker compose down   # -v borra también los datos
 **Retos opcionales, si terminas antes**
 
 - **Completa las fronteras.** `ejercicios/completa/fronteras.yaml`: Mercado Raíces con un panel y una base de datos. Llena cada `____` y explica cada red con una flecha de la tabla de flujos.
+- **Más a fondo.** `docs/guia-redes.md`: direcciones privadas, TTL del DNS, grupos de seguridad, balanceadores, el WAF por dentro y cómo se conectan muchas redes, con preguntas y respuestas.
 - **El mismo dibujo en AWS.** `aws-opcional/` tiene la VPC, las subredes, los grupos de seguridad, el balanceador y el WAF en Terraform. Sin cuenta: `bash sin-cuenta/plan-sin-cuenta.sh tu-usuario`. Busca **Flujo 1**, **Flujo 2** y **Flujo 3** en `main.tf`: ¿coinciden con tu tabla? ¿Por qué las reglas dicen «desde este grupo» y no «desde esta IP»?
 - **DNS que decide.** Lee `aws-opcional/dns-failover.tf.ejemplo`: un nombre que cambia de región cuando la principal falla, y otro que responde con la región más cercana. ¿Qué es el TTL y por qué importa en una emergencia? ¿Qué pasa con la base de datos?
 - **Muchas redes, muchas cuentas.** En empresas grandes hay decenas de VPC. Investiga la diferencia entre **VPC peering** (conecta dos redes, una a una) y **Transit Gateway** (un centro al que se conectan todas). ¿Con cuántas VPC deja de ser práctico el peering? ¿Y qué resuelve **PrivateLink**?
 - **Una falsa alarma a propósito.** Sube la paranoia del WAF: en `compose.yaml`, `PARANOIA: "3"`. Vuelve a correr `probar-waf.sh`. ¿Alguna petición normal empezó a fallar? Así se ve el costo de «más seguro».
 - **Límite por usuario.** El WAF de AWS de `aws-opcional` bloquea una IP que haga demasiadas peticiones. ¿Cómo lo harías en el balanceador nginx? Pista: `limit_req`.
 - Ayuda a otra persona de tu sala: explicar es la mejor forma de aprender.
+
+**Respuestas de «Redes en 10 minutos»**
+
+1. La primera: el nombre no resuelve. El directorio no tiene a nadie llamado `base-dato`.
+2. No. El balanceador solo está en la red `aplicacion` y la base de datos solo en `datos`: no comparten ninguna red, así que para él ese nombre no existe.
+3. Con `ports: ["5432:5432"]`, cualquiera que alcance tu computador por la red entra a la base de datos. Sin `ports`, solo la alcanzan los contenedores de su misma red.
+4. En capa 7: para negar una ruta hay que leer la petición, y capa 4 no la lee.
 
 > Material de apoyo generado con asistencia de IA y revisado por el profesor del curso.
