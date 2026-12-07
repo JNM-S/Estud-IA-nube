@@ -469,6 +469,7 @@ cd laboratorio && docker compose down   # -v borra también los datos
 | `docker compose up` se queda en `Waiting` mucho tiempo | La primera vez descarga imágenes. Si pasan más de 3 minutos, `docker compose ps` y `docker compose logs NOMBRE` del que no arranca |
 | `curl: (7) Failed to connect to localhost port 8080` | El borde no está encendido: `docker compose ps`. Si dice `Restarting`, `docker compose logs borde` |
 | `502 Bad Gateway` o `503` en todo | El borde no llega al balanceador, o el balanceador no llega a la API. Mira `docker compose logs balanceador` |
+| En tu proyecto: `502` justo después de recrear la app | Tu proxy (nginx) guardó la IP vieja de la app. Reinícialo (`docker compose restart NOMBRE`) o haz que vuelva a resolver el nombre, como `laboratorio/balanceador/nginx.conf` (`resolver` y `resolve`) |
 | `/salud` responde pero `/listo` da 503 | La API no llega a su base de datos. Corre `bash scripts/tres-preguntas.sh`. ¿Quedó una falla aplicada? `bash scripts/provocar-falla.sh ninguna` |
 | `probar-fronteras.sh` dice `ERROR (¿existe la red …?)` | El laboratorio está apagado, o encendiste el de afán. Las redes se crean con `docker compose up` |
 | Una petición normal tuya recibe `403` | El WAF la confundió con un ataque (falsa alarma). Mira la regla en `docker compose logs borde` y busca su número. Para seguir: modo `DetectionOnly`, y anótalo en tu evidencia |

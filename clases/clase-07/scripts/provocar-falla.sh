@@ -15,7 +15,7 @@ esac
 
 echo "Aplicando la configuración «${1}» a api-1 y api-2…"
 # shellcheck disable=SC2086
-docker compose -f compose.yaml $extra up -d --no-build api-1 api-2 >/dev/null 2>&1
+docker compose -f compose.yaml $extra up -d --no-build --wait api-1 api-2 >/dev/null 2>&1
 # Espera a que las copias nuevas respondan antes de mirar
 for _ in $(seq 1 40); do [ "$(codigo "$URL/salud")" = "200" ] && break; sleep 1; done
 sleep 3
