@@ -16,10 +16,13 @@ esac
 echo "Aplicando la configuración «${1}» a api-1 y api-2…"
 # shellcheck disable=SC2086
 docker compose -f compose.yaml $extra up -d --no-build api-1 api-2 >/dev/null 2>&1
-sleep 6
+# Espera a que las copias nuevas respondan antes de mirar
+for _ in $(seq 1 40); do [ "$(codigo "$URL/salud")" = "200" ] && break; sleep 1; done
+sleep 3
 echo
 echo "Lo que ve un ciudadano:"
 echo "  GET /salud  → $(codigo "$URL/salud")"
-echo "  GET /listo  → $(codigo "$URL/listo")   $(curl -s --max-time 5 "$URL/listo")"
+respuesta=$(curl -s --max-time 5 -w ' %{http_code}' "$URL/listo")
+echo "  GET /listo  → ${respuesta##* }   ${respuesta% *}"
 echo
 echo "Ahora: ¿qué crees que pasa? Escríbelo ANTES de correr  bash scripts/tres-preguntas.sh"

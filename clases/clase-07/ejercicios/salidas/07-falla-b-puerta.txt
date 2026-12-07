@@ -1,0 +1,31 @@
+# bash scripts/provocar-falla.sh b  →  bash scripts/tres-preguntas.sh
+# Ensayo real del laboratorio · 2026-12-07 00:06 UTC
+
+Aplicando la configuración «b» a api-1 y api-2…
+
+Lo que ve un ciudadano:
+  GET /salud  → 200
+  GET /listo  → 503   <html>
+<head><title>502 Bad Gateway</title></head>
+<body>
+<center><h1>502 Bad Gateway</h1></center>
+<hr><center>nginx/1.27.5</center>
+</body>
+</html>
+
+Ahora: ¿qué crees que pasa? Escríbelo ANTES de correr  bash scripts/tres-preguntas.sh
+
+$ bash scripts/tres-preguntas.sh
+La api-1 intenta llegar a  base-datos:5433  como usuario tramites
+
+1. ¿Resuelve el nombre?  (DNS)
+   ✔ sí: base-datos → 172.18.0.2
+2. ¿Conecta a la puerta?  (red y puerto)
+   ✘ no: conexión rechazada. Llegué a 172.18.0.2, pero nadie escucha en el puerto 5433
+
+Diagnóstico: falla de PUERTA. El nombre está bien; revisa el puerto.
+
+$ docker compose logs --tail 3 api-1
+2026-12-07 00:06:57,509 WARNING Base de datos no disponible: connection failed: connection to server at "172.18.0.2", port 5433 failed: Connection refused
+	Is the server running on that host and accepting TCP/IP connections?
+172.20.0.4 - - [07/Dec/2026:00:06:57 +0000] "GET /listo HTTP/1.0" 503 61 "-" "curl/8.18.0"

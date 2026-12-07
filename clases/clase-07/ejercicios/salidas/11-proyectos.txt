@@ -1,0 +1,20 @@
+# Los tres proyectos de práctica detrás del borde
+# Ensayo real del laboratorio · 2026-12-07 00:10 UTC
+
+$ docker compose -f mercado-raices.yaml up -d --build --wait
+encendido
+GET /productos (normal)            → 200
+GET /productos?q=' OR '1'='1 (SQLi) → 403
+¿Algún puerto además del 8080?  no
+
+$ docker compose -f bici-barrio.yaml up -d --build --wait
+encendido
+GET /estaciones (normal)            → 200
+GET /estaciones?q=' OR '1'='1 (SQLi) → 403
+¿Algún puerto además del 8080?  no
+
+$ docker compose -f biblioteca-barrio.yaml up -d --build --wait
+encendido
+GET / (normal)            → 200
+GET /?q=' OR '1'='1 (SQLi) → 403
+¿Algún puerto además del 8080?  no

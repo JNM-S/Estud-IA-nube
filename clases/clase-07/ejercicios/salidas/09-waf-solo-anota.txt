@@ -1,0 +1,21 @@
+# docker compose -f compose.yaml -f fallas/waf-solo-anota.yaml up -d borde  →  bash scripts/probar-waf.sh
+# Ensayo real del laboratorio · 2026-12-07 00:07 UTC
+
+
+== El WAF está en modo: DetectionOnly ==
+  (solo anota: las peticiones peligrosas PASAN y quedan en el registro)
+  Peticiones normales (deben pasar):
+  ✔  1. Listar solicitudes                                esperado: 200  obtenido: 200
+  ✔  2. Radicar una solicitud                             esperado: 201  obtenido: 201
+  ✔  3. Un apellido con apóstrofo: O'Connor              esperado: 201  obtenido: 201
+
+  Peticiones de ataque (el WAF debe detenerlas):
+  ✔  4. Inyección SQL en la URL:  ' OR '1'='1            esperado: 200  obtenido: 200
+  ✔  5. Inyección SQL: UNION SELECT                      esperado: 200  obtenido: 200
+  ✔  6. Script en el nombre (XSS)                         esperado: 201  obtenido: 201
+  ✔  7. Leer archivos del servidor: ../../etc/passwd      esperado: 200  obtenido: 200
+  ✔  8. Herramienta de ataque conocida (sqlmap)           esperado: 200  obtenido: 200
+
+== Lo que anotó el WAF (reglas que se activaron) ==
+
+  8 como se esperaba, 0 distintas.

@@ -7,7 +7,7 @@
 Son las 6:40 p. m. Villa Nube acaba de publicar su configuración nueva y `/listo` responde `503`. Una persona del equipo copia el error en un asistente de IA:
 
 ```text
-psycopg.OperationalError: [Errno -2] Name or service not known
+WARNING Base de datos no disponible: failed to resolve host 'base-dato': [Errno -3] Temporary failure in name resolution
 ```
 
 y escribe: *«La API no se conecta a la base de datos. Dame la solución más rápida, tengo afán»*.

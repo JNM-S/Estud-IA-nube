@@ -1,0 +1,33 @@
+# bash scripts/provocar-falla.sh c  →  bash scripts/tres-preguntas.sh
+# Ensayo real del laboratorio · 2026-12-07 00:06 UTC
+
+Aplicando la configuración «c» a api-1 y api-2…
+
+Lo que ve un ciudadano:
+  GET /salud  → 200
+  GET /listo  → 503   <html>
+<head><title>502 Bad Gateway</title></head>
+<body>
+<center><h1>502 Bad Gateway</h1></center>
+<hr><center>nginx/1.27.5</center>
+</body>
+</html>
+
+Ahora: ¿qué crees que pasa? Escríbelo ANTES de correr  bash scripts/tres-preguntas.sh
+
+$ bash scripts/tres-preguntas.sh
+La api-1 intenta llegar a  base-datos:5432  como usuario tramites
+
+1. ¿Resuelve el nombre?  (DNS)
+   ✔ sí: base-datos → 172.18.0.2
+2. ¿Conecta a la puerta?  (red y puerto)
+   ✔ sí: alguien atiende en 172.18.0.2:5432
+3. ¿Me acepta?  (usuario y clave)
+   ✘ no: connection failed: connection to server at "172.18.0.2", port 5432 failed: FATAL:  password authentication failed for user "tramites"
+
+Diagnóstico: falla de PERMISO. Nombre y puerta bien; revisa usuario, clave o permisos.
+
+$ docker compose logs --tail 3 api-1
+172.20.0.4 - - [07/Dec/2026:00:07:05 +0000] "GET /listo HTTP/1.0" 503 61 "-" "curl/8.18.0"
+2026-12-07 00:07:05,268 WARNING Base de datos no disponible: connection failed: connection to server at "172.18.0.2", port 5432 failed: FATAL:  password authentication failed for user "tramites"
+172.20.0.4 - - [07/Dec/2026:00:07:05 +0000] "GET /listo HTTP/1.0" 503 61 "-" "curl/8.18.0"

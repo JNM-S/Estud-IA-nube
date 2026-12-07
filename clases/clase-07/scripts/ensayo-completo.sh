@@ -22,7 +22,7 @@ docker compose down -v >/dev/null 2>&1
 docker compose -f compose.inseguro.yaml down -v >/dev/null 2>&1
 
 titulo "1 · Encender el laboratorio seguro"
-{ docker compose up -d --build --wait 2>&1 | grep -vE '^#|^ *=>|Pulling|Pulled|Download|Extract|Waiting|Verifying' ; echo; docker compose ps --format 'table {{.Service}}\t{{.Status}}\t{{.Ports}}'; } | guardar 01-arranque.txt "docker compose up -d --build  y  docker compose ps"
+{ docker compose up -d --build --wait --quiet-pull 2>&1 | grep -E 'Container|Network|Volume|Image' | grep -vE 'Waiting|Creating|Starting'  ; echo; docker compose ps --format 'table {{.Service}}\t{{.Status}}\t{{.Ports}}'; } | guardar 01-arranque.txt "docker compose up -d --build  y  docker compose ps"
 revisar "la API responde /listo a través del borde" "esperar_listo"
 
 titulo "2 · Pruebas de aceptación de la Clase 3, ahora pasando por el borde"
@@ -70,7 +70,7 @@ docker compose up -d borde >/dev/null 2>&1
 
 titulo "9 · El laboratorio de afán"
 docker compose down -v >/dev/null 2>&1
-{ docker compose -f compose.inseguro.yaml up -d --build --wait 2>&1 | grep -vE '^#|^ *=>' ; echo;
+{ docker compose -f compose.inseguro.yaml up -d --build --wait --quiet-pull 2>&1 | grep -E 'Container' | grep -E 'Started|Healthy' | sort -u ; echo;
   echo "\$ docker compose -f compose.inseguro.yaml ps"; docker compose -f compose.inseguro.yaml ps --format 'table {{.Service}}\t{{.Status}}\t{{.Ports}}'; echo;
   echo "\$ bash scripts/que-esta-expuesto.sh"; bash "$CLASE/scripts/que-esta-expuesto.sh"; echo;
   echo "\$ bash scripts/probar-fronteras.sh inseguro"; bash "$CLASE/scripts/probar-fronteras.sh" inseguro;

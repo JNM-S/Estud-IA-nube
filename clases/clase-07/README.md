@@ -429,7 +429,7 @@ Copia la plantilla de la Clase 5 (`clases/clase-05/adr/plantilla-adr.md`) como `
 
 *Individual · 5 minutos.* Responde en el formulario o por chat privado al profesor.
 
-1. En una frase: ¿qué diferencia hay entre `connection refused` y `Name or service not known`?
+1. En una frase: ¿qué diferencia hay entre `connection refused` y `failed to resolve host`?
 2. ¿Por qué la base de datos de Villa Nube no está en la red `aplicacion`?
 3. ¿Qué **no** detiene un WAF?
 4. ¿Qué fue lo más difícil hoy?

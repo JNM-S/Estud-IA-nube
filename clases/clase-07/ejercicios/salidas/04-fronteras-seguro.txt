@@ -1,0 +1,22 @@
+# bash scripts/probar-fronteras.sh
+# Ensayo real del laboratorio · 2026-12-07 00:06 UTC
+
+
+== Fronteras del laboratorio seguro ==
+  Lo que DEBE pasar (comunicación necesaria):
+  ✔  tu computador          localhost:8080 (borde)   esperado: CONECTA      obtenido: CONECTA
+  ✔  zona pública          borde:8080               esperado: CONECTA      obtenido: CONECTA
+  ✔  zona aplicación       balanceador:8080         esperado: CONECTA      obtenido: CONECTA
+  ✔  zona aplicación       api-1:8080               esperado: CONECTA      obtenido: CONECTA
+  ✔  zona datos             base-datos:5432          esperado: CONECTA      obtenido: CONECTA
+
+  Lo que NO debe pasar (restricciones):
+  ✔  tu computador          localhost:5432 (base)    esperado: NO CONECTA   obtenido: NO CONECTA
+  ✔  tu computador          localhost:8081 (api-1)   esperado: NO CONECTA   obtenido: NO CONECTA
+  ✔  tu computador          localhost:9000 (capa 4)  esperado: NO CONECTA   obtenido: NO CONECTA
+  ✔  zona pública          balanceador:8080         esperado: NO RESUELVE  obtenido: NO RESUELVE
+  ✔  zona pública          base-datos:5432          esperado: NO RESUELVE  obtenido: NO RESUELVE
+  ✔  zona aplicación       base-datos:5432          esperado: NO RESUELVE  obtenido: NO RESUELVE
+
+  11 comprobaciones como se esperaba, 0 distintas.
+  «NO RESUELVE»: para quien pregunta, ese nombre no existe. Es la forma más fuerte de «no».
