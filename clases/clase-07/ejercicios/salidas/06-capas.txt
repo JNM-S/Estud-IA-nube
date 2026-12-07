@@ -1,10 +1,10 @@
 # bash scripts/capas.sh
-# Ensayo real del laboratorio · 2026-12-07 00:06 UTC
+# Ensayo real del laboratorio · 2026-12-07 00:33 UTC
 
 
 == Mismas rutas, dos puertas ==
   Ruta                   Puerta Cód. Capa      X-Atendido-Por       Respuesta
-  /salud                 8080   200   capa-7    172.20.0.3:8080      {"estado":"ok","pod":"api-1","version":"1.0.0"}
+  /salud                 8080   200   capa-7    172.18.0.3:8080      {"estado":"ok","pod":"api-2","version":"1.0.0"}
   /salud                 9000   200   -         -                    {"estado":"ok","pod":"api-1","version":"1.0.0"}
 
   /balanceador/salud     8080   200   -         -                    balanceador ok

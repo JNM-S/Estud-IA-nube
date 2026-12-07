@@ -1,11 +1,11 @@
 # bash scripts/que-esta-expuesto.sh  (laboratorio seguro)
-# Ensayo real del laboratorio · 2026-12-07 00:06 UTC
+# Ensayo real del laboratorio · 2026-12-07 00:33 UTC
 
 Contenedor                          Puertos publicados
 villa-nube-red-borde-1              0.0.0.0:8080->8080/tcp 
 villa-nube-red-balanceador-1        (ninguno)
-villa-nube-red-api-2-1              (ninguno)
 villa-nube-red-api-1-1              (ninguno)
+villa-nube-red-api-2-1              (ninguno)
 villa-nube-red-base-datos-1         (ninguno)
 
 0.0.0.0:PUERTO quiere decir: cualquiera que alcance tu computador por la red (wifi, oficina) puede entrar.

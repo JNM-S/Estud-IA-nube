@@ -1,5 +1,5 @@
 # Los tres proyectos de práctica detrás del borde
-# Ensayo real del laboratorio · 2026-12-07 00:10 UTC
+# Ensayo real del laboratorio · 2026-12-07 00:36 UTC
 
 $ docker compose -f mercado-raices.yaml up -d --build --wait
 encendido

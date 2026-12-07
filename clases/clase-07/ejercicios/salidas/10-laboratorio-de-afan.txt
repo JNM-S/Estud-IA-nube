@@ -1,58 +1,14 @@
 # El laboratorio de afán (compose.inseguro.yaml)
-# Ensayo real del laboratorio · 2026-12-07 00:07 UTC
+# Ensayo real del laboratorio · 2026-12-07 00:34 UTC
 
- Image villa-nube:clase-07 Building 
- Image villa-nube:clase-07 Building 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
- Image villa-nube:clase-07 Built 
- Image villa-nube:clase-07 Built 
- Network villa-nube-inseguro_default Creating 
- Network villa-nube-inseguro_default Created 
- Container villa-nube-inseguro-base-datos-1 Creating 
- Container villa-nube-inseguro-base-datos-1 Created 
- Container villa-nube-inseguro-api-2-1 Creating 
- Container villa-nube-inseguro-api-1-1 Creating 
- Container villa-nube-inseguro-api-1-1 Created 
- Container villa-nube-inseguro-api-2-1 Created 
- Container villa-nube-inseguro-balanceador-1 Creating 
- Container villa-nube-inseguro-balanceador-1 Created 
- Container villa-nube-inseguro-base-datos-1 Starting 
- Container villa-nube-inseguro-base-datos-1 Started 
- Container villa-nube-inseguro-base-datos-1 Waiting 
- Container villa-nube-inseguro-base-datos-1 Waiting 
- Container villa-nube-inseguro-base-datos-1 Healthy 
- Container villa-nube-inseguro-base-datos-1 Healthy 
- Container villa-nube-inseguro-api-1-1 Starting 
- Container villa-nube-inseguro-api-2-1 Starting 
+ Container villa-nube-inseguro-api-1-1 Healthy 
  Container villa-nube-inseguro-api-1-1 Started 
+ Container villa-nube-inseguro-api-2-1 Healthy 
  Container villa-nube-inseguro-api-2-1 Started 
- Container villa-nube-inseguro-api-1-1 Waiting 
- Container villa-nube-inseguro-api-2-1 Waiting 
- Container villa-nube-inseguro-api-1-1 Healthy 
- Container villa-nube-inseguro-api-2-1 Healthy 
- Container villa-nube-inseguro-balanceador-1 Starting 
- Container villa-nube-inseguro-balanceador-1 Started 
- Container villa-nube-inseguro-balanceador-1 Waiting 
- Container villa-nube-inseguro-api-1-1 Waiting 
- Container villa-nube-inseguro-api-2-1 Waiting 
- Container villa-nube-inseguro-base-datos-1 Waiting 
  Container villa-nube-inseguro-balanceador-1 Healthy 
- Container villa-nube-inseguro-api-1-1 Healthy 
- Container villa-nube-inseguro-api-2-1 Healthy 
+ Container villa-nube-inseguro-balanceador-1 Started 
  Container villa-nube-inseguro-base-datos-1 Healthy 
+ Container villa-nube-inseguro-base-datos-1 Started 
 
 $ docker compose -f compose.inseguro.yaml ps
 SERVICE       STATUS                   PORTS
@@ -86,12 +42,12 @@ $ bash scripts/probar-fronteras.sh inseguro
 $ URL=http://localhost:8080 bash villa-nube/scripts/verificar.sh   # ¡también pasa!
 Verificando http://localhost:8080
 P1 · El servicio está vivo e informa su versión
-  ✔ /salud → 200 {"estado":"ok","pod":"api-2","version":"1.0.0"}
+  ✔ /salud → 200 {"estado":"ok","pod":"api-1","version":"1.0.0"}
 P2 · El servicio está listo: su base de datos responde
   ✔ /listo → 200 {"base_de_datos":"postgresql","estado":"listo","version":"1.0.0"}
 P3 · Un ciudadano radica una solicitud y puede consultarla
-  ✔ POST /solicitudes → 201 (id 43bee881-5f72-401a-acbb-764c1091df7a)
-  ✔ GET /solicitudes/43bee881-5f72-401a-acbb-764c1091df7a → 200
+  ✔ POST /solicitudes → 201 (id 5d7a9d78-2561-4d59-9c54-25d0780cc08d)
+  ✔ GET /solicitudes/5d7a9d78-2561-4d59-9c54-25d0780cc08d → 200
 P4 · La regla del negocio se cumple: un documento vencido se rechaza
   ✔ documento vencido → 422
 

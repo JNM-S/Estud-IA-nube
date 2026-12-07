@@ -1,30 +1,30 @@
 # bash scripts/recorrido.sh
-# Ensayo real del laboratorio · 2026-12-07 00:06 UTC
+# Ensayo real del laboratorio · 2026-12-07 00:33 UTC
 
 
 == 1 · Seis peticiones a http://localhost:8080/salud: ¿quién las atendió? ==
   #    Código Copia    X-Atendido-Por         X-Version
-  1    200     api-2    172.20.0.2:8080        1.0.0
-  2    200     api-1    172.20.0.3:8080        1.0.0
-  3    200     api-2    172.20.0.2:8080        1.0.0
-  4    200     api-1    172.20.0.3:8080        1.0.0
-  5    200     api-2    172.20.0.2:8080        1.0.0
-  6    200     api-1    172.20.0.3:8080        1.0.0
+  1    200     api-1    172.18.0.2:8080        1.0.0
+  2    200     api-2    172.18.0.3:8080        1.0.0
+  3    200     api-1    172.18.0.2:8080        1.0.0
+  4    200     api-2    172.18.0.3:8080        1.0.0
+  5    200     api-1    172.18.0.2:8080        1.0.0
+  6    200     api-2    172.18.0.3:8080        1.0.0
 
 == 2 · Lo que anotó cada capa (últimas líneas de su registro) ==
 -- borde (WAF) --
-172.19.0.1 - - [07/Dec/2026:00:06:37 +0000] "GET /salud HTTP/1.1" 200 48 "-" "curl/8.18.0" "-"
-172.19.0.1 - - [07/Dec/2026:00:06:37 +0000] "GET /salud HTTP/1.1" 200 48 "-" "curl/8.18.0" "-"
+172.20.0.1 - - [07/Dec/2026:00:33:08 +0000] "GET /salud HTTP/1.1" 200 48 "-" "curl/8.18.0" "-"
+172.20.0.1 - - [07/Dec/2026:00:33:08 +0000] "GET /salud HTTP/1.1" 200 48 "-" "curl/8.18.0" "-"
 -- balanceador --
-capa7 desde=172.20.0.5 hacia=172.20.0.3:8080 "GET /salud HTTP/1.1" 200 0.001s
-capa7 desde=172.20.0.5 hacia=172.20.0.2:8080 "GET /salud HTTP/1.1" 200 0.001s
-capa7 desde=172.20.0.5 hacia=172.20.0.3:8080 "GET /salud HTTP/1.1" 200 0.001s
+capa7 desde=172.18.0.5 hacia=172.18.0.3:8080 "GET /salud HTTP/1.1" 200 0.000s
+capa7 desde=172.18.0.5 hacia=172.18.0.2:8080 "GET /salud HTTP/1.1" 200 0.001s
+capa7 desde=172.18.0.5 hacia=172.18.0.3:8080 "GET /salud HTTP/1.1" 200 0.000s
 -- api-1 --
-172.20.0.4 - - [07/Dec/2026:00:06:37 +0000] "GET /salud HTTP/1.0" 200 48 "-" "curl/8.18.0"
-172.20.0.4 - - [07/Dec/2026:00:06:37 +0000] "GET /salud HTTP/1.0" 200 48 "-" "curl/8.18.0"
+172.18.0.4 - - [07/Dec/2026:00:33:08 +0000] "GET /salud HTTP/1.0" 200 48 "-" "curl/8.18.0"
+172.18.0.4 - - [07/Dec/2026:00:33:08 +0000] "GET /salud HTTP/1.0" 200 48 "-" "curl/8.18.0"
 -- api-2 --
-172.20.0.4 - - [07/Dec/2026:00:06:37 +0000] "GET /salud HTTP/1.0" 200 48 "-" "curl/8.18.0"
-172.20.0.4 - - [07/Dec/2026:00:06:37 +0000] "GET /salud HTTP/1.0" 200 48 "-" "curl/8.18.0"
+172.18.0.4 - - [07/Dec/2026:00:33:08 +0000] "GET /salud HTTP/1.0" 200 48 "-" "curl/8.18.0"
+172.18.0.4 - - [07/Dec/2026:00:33:08 +0000] "GET /salud HTTP/1.0" 200 48 "-" "curl/8.18.0"
 
 == 3 · ¿Y la base de datos? ==
   /salud no la toca. /listo sí: le pregunta «¿respondes?»

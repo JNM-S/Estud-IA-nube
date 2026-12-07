@@ -1,5 +1,5 @@
 # bash scripts/probar-waf.sh  (MODSEC_RULE_ENGINE=On)
-# Ensayo real del laboratorio · 2026-12-07 00:07 UTC
+# Ensayo real del laboratorio · 2026-12-07 00:33 UTC
 
 
 == El WAF está en modo: On ==
@@ -16,8 +16,17 @@
   ✔  8. Herramienta de ataque conocida (sqlmap)           esperado: 403  obtenido: 403
 
 == Lo que anotó el WAF (reglas que se activaron) ==
-      2   regla 949110 · Inbound Anomaly Score Exceeded (Total Score: 5)
-      2   regla 949110 · Inbound Anomaly Score Exceeded (Total Score: 20)
-      1   regla 949110 · Inbound Anomaly Score Exceeded (Total Score: 30)
+      2   regla 942100 · SQL Injection Attack Detected via libinjection
+      2   regla 930110 · Path Traversal Attack (/../) or (/.../)
+      1   regla 942360 · Detects concatenated basic SQL injection and SQLLFI attempts
+      1   regla 942270 · Looking for basic sql injection. Common attack string for mysql, oracle and others
+      1   regla 942190 · Detects SQL code execution and information gathering attempts
+      1   regla 941390 · Javascript method detected
+      1   regla 941160 · NoScript XSS InjectionChecker: HTML Injection
+      1   regla 941110 · XSS Filter - Category 1: Script Tag Vector
+      1   regla 941100 · XSS Attack Detected via libinjection
+      1   regla 932160 · Remote Command Execution: Unix Shell Code Found
+      1   regla 930120 · OS File Access Attempt
+      1   regla 930100 · Path Traversal Attack (/../) or (/.../)
 
   8 como se esperaba, 0 distintas.

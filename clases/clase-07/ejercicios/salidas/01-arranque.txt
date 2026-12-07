@@ -1,106 +1,37 @@
 # docker compose up -d --build  y  docker compose ps
-# Ensayo real del laboratorio · 2026-12-07 00:05 UTC
+# Ensayo real del laboratorio · 2026-12-07 00:32 UTC
 
- 4f4fb700ef54 Already exists 0B
- 44136fa355b3 Already exists 0B
- f18232174bc9 Pull complete 0B
- 881fc932939e Pull complete 0B
- 6cedc56424d1 Pull complete 0B
- 59b353deb50e Pull complete 0B
- 61ca4f733c80 Pull complete 0B
- 959729edf54b Pull complete 0B
- 197eb75867ef Pull complete 0B
- 34a64644b756 Pull complete 0B
- 7a36a4ed4172 Pull complete 0B
- b464cfdf2a63 Pull complete 0B
- 81bd8ed7ec67 Pull complete 0B
- 3cd8dad64a74 Pull complete 0B
- cc382d912eb7 Pull complete 0B
- d7e507024086 Pull complete 0B
- 1125078138d0 Pull complete 0B
- 94898304fef0 Pull complete 0B
- e6cfea410d8f Pull complete 0B
- a2339949a23b Pull complete 0B
- d6ef98ca8500 Pull complete 0B
- 39c2ddfd6010 Pull complete 0B
- 9af1eb3384fd Pull complete 0B
- 6e6d40abd241 Pull complete 0B
- 34a6631340f0 Pull complete 0B
- f6d35f91bd65 Pull complete 0B
- a94819812041 Pull complete 0B
- 733c4f0fdd6e Pull complete 0B
- 6073065f8c5c Pull complete 0B
- e959129d16fe Pull complete 0B
- 606bf7bf6071 Pull complete 0B
- cf32f5ba2723 Pull complete 0B
- 96181b899619 Pull complete 0B
- c5fd856e4b18 Pull complete 0B
- c53a63216c6d Pull complete 0B
- ea71c359b437 Pull complete 0B
- 0829fcbd8ad0 Pull complete 0B
- 4f4fb700ef54 Pull complete 0B
- 9f8ca735b72a Pull complete 0B
- d016fa9b7e86 Pull complete 0B
- ce24c2b086bf Pull complete 0B
- 8e5860b895ab Pull complete 0B
- 47714f1b82c2 Pull complete 0B
- 576cb8ef4643 Pull complete 0B
- b9f6a8f632b2 Pull complete 0B
- 98e9a0326760 Pull complete 0B
+ Image postgres:16-alpine Pulling 
+ Image owasp/modsecurity-crs:nginx-alpine Pulling 
+ Image nginx:1.27-alpine Pulling 
+ Image nginx:1.27-alpine Pulled 
+ Image owasp/modsecurity-crs:nginx-alpine Pulled 
+ Image postgres:16-alpine Pulled 
  Image villa-nube:clase-07 Building 
  Image villa-nube:clase-07 Building 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
  Image villa-nube:clase-07 Built 
  Image villa-nube:clase-07 Built 
- Network villa-nube-red_datos Creating 
- Network villa-nube-red_datos Created 
- Network villa-nube-red_publica Creating 
- Network villa-nube-red_publica Created 
- Network villa-nube-red_aplicacion Creating 
  Network villa-nube-red_aplicacion Created 
- Volume villa-nube-red_datos-tramites Creating 
+ Network villa-nube-red_datos Created 
+ Network villa-nube-red_publica Created 
  Volume villa-nube-red_datos-tramites Created 
- Container villa-nube-red-base-datos-1 Creating 
  Container villa-nube-red-base-datos-1 Created 
- Container villa-nube-red-api-2-1 Creating 
- Container villa-nube-red-api-1-1 Creating 
- Container villa-nube-red-api-1-1 Created 
  Container villa-nube-red-api-2-1 Created 
- Container villa-nube-red-balanceador-1 Creating 
+ Container villa-nube-red-api-1-1 Created 
  Container villa-nube-red-balanceador-1 Created 
- Container villa-nube-red-borde-1 Creating 
  Container villa-nube-red-borde-1 Created 
- Container villa-nube-red-base-datos-1 Starting 
  Container villa-nube-red-base-datos-1 Started 
  Container villa-nube-red-base-datos-1 Healthy 
  Container villa-nube-red-base-datos-1 Healthy 
- Container villa-nube-red-api-2-1 Starting 
- Container villa-nube-red-api-1-1 Starting 
- Container villa-nube-red-api-2-1 Started 
  Container villa-nube-red-api-1-1 Started 
- Container villa-nube-red-api-1-1 Healthy 
+ Container villa-nube-red-api-2-1 Started 
  Container villa-nube-red-api-2-1 Healthy 
- Container villa-nube-red-balanceador-1 Starting 
+ Container villa-nube-red-api-1-1 Healthy 
  Container villa-nube-red-balanceador-1 Started 
- Container villa-nube-red-borde-1 Starting 
  Container villa-nube-red-borde-1 Started 
- Container villa-nube-red-api-1-1 Healthy 
- Container villa-nube-red-api-2-1 Healthy 
  Container villa-nube-red-base-datos-1 Healthy 
+ Container villa-nube-red-api-2-1 Healthy 
+ Container villa-nube-red-api-1-1 Healthy 
  Container villa-nube-red-balanceador-1 Healthy 
  Container villa-nube-red-borde-1 Healthy 
 
