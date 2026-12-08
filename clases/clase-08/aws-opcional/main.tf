@@ -110,8 +110,8 @@ resource "aws_cloudwatch_metric_alarm" "radicar_con_errores" {
   comparison_operator = "GreaterThanThreshold"
   threshold           = 5
   evaluation_periods  = 3
-  datapoints_to_alarm = 2                # «M de N»: 2 minutos malos de 3, no un solo pico
-  treat_missing_data  = "notBreaching"   # sin peticiones no hay errores… ¿o sí? (lo discutimos en clase)
+  datapoints_to_alarm = 2              # «M de N»: 2 minutos malos de 3, no un solo pico
+  treat_missing_data  = "notBreaching" # sin peticiones no hay errores… ¿o sí? (lo discutimos en clase)
   alarm_actions       = [aws_sns_topic.alertas.arn]
   ok_actions          = [aws_sns_topic.alertas.arn]
 
