@@ -1,6 +1,0 @@
-# Incidente copia · lo que vieron los ciudadanos (bash scripts/trafico.sh 70)
-# Ensayo real del laboratorio · 2026-12-08 16:47 UTC
-
-Enviando peticiones a http://localhost:8080 durante 70 s (radicar, consultar y algunas con datos malos)…
-Tráfico terminado. Códigos recibidos: 200×153 201×153 400×30
-(200/201 = bien · 400 = el ciudadano se equivocó · 5xx = falló el sistema · 000 = no hubo respuesta)

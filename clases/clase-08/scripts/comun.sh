@@ -17,7 +17,10 @@ titulo(){ printf '\n== %s ==\n' "$1"; }
 # Así no necesitas Python instalado: basta Docker. Lee lo que le llegue por la entrada estándar.
 py() {
   local archivo="$CLASE/scripts/py/$1"; shift
-  docker run --rm -i --network "$RED_OBS" -e PROMETHEUS=http://prometheus:9090 \
+  local red=()
+  # La red del laboratorio solo existe si está encendido (metricas.sh y alertas.sh la necesitan)
+  docker network inspect "$RED_OBS" >/dev/null 2>&1 && red=(--network "$RED_OBS")
+  docker run --rm -i "${red[@]}" -e PROMETHEUS=http://prometheus:9090 \
     "$IMAGEN" python -c "$(cat "$archivo")" "$@"
 }
 

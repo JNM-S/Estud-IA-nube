@@ -1,7 +1,0 @@
-# Después de recuperar · bash scripts/alertas.sh
-# Ensayo real del laboratorio · 2026-12-08 16:50 UTC
-
-  alerta             estado    severidad  desde (UTC)  resumen
-  RadicarConErrores  inactive  pagina                  Más del 5 % de las radicaciones fallan con error del servidor
-  RadicarLenta       inactive  pagina                  Radicar tarda más de 1 segundo (percentil 95)
-  CopiaDeApiCaida    inactive  ticket                  La copia … no responde

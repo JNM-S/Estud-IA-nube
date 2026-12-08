@@ -62,11 +62,17 @@ def detalle(r):
     return " ".join(partes)
 
 # El balanceador escribe al TERMINAR la petición: va después de lo que escribió la API
-lineas.sort(key=lambda r: (str(r.get("hora", ""))[:19], 1 if r.get("servicio") == "balanceador" else 0))
+def orden(r):
+    hora = str(r.get("hora", ""))
+    seg, frac = hora[:19], hora[19:23] if hora[19:20] == "." else ".999"   # sin milisegundos: al final de su segundo
+    return (seg, frac, 1 if r.get("servicio") in ("balanceador", "borde") else 0)
+
+
+lineas.sort(key=orden)
 print(f'  {"hora (UTC)":<12} {"quién":<12} {"evento":<22} {"estado":<7} {"tiempo":<10} detalle')
 for r in lineas[-40:]:
     hora = str(r.get("hora", ""))[11:23].split("+")[0]
-    if r.get("servicio") == "balanceador":
+    if r.get("servicio") in ("balanceador", "borde"):
         evento = "peticion " + r.get("metodo", "")
     else:
         evento = r.get("evento", "")
