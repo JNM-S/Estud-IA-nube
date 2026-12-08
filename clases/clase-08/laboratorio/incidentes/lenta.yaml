@@ -1,0 +1,11 @@
+# Clase 8 · INCIDENTE CONTROLADO «lenta»  ⚠ solo para practicar
+#
+# A la copia api-2 se le pone lento el disco: cada solicitud que guarda tarda 1,5 s más.
+# api-1 sigue perfecta. Desde afuera, la mitad de las radicaciones se demoran.
+#
+# No lo apliques a mano: usa  bash scripts/provocar-incidente.sh lenta
+# (y para volver: bash scripts/provocar-incidente.sh ninguno)
+services:
+  api-2:
+    environment:
+      RETRASO_GUARDAR_MS: "1500"

@@ -1,0 +1,5 @@
+Registro de cambios de Villa Nube (lo que el equipo anotó; no todo el mundo anota)
+
+2026-11-28  v1.0.0 desplegada en api-1 y api-2 (pipeline, PR #41)
+2026-12-01  Respaldo nocturno programado: todos los días a las 17:45 hora local (pg_dump, usuario «respaldos»)
+2026-12-01  (nada más anotado ese día)

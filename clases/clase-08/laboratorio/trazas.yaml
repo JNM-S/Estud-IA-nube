@@ -1,0 +1,34 @@
+# Clase 8 · OPCIONAL · Trazas con OpenTelemetry y Grafana
+#
+# Agrega «grafana/otel-lgtm»: un solo contenedor de práctica con Grafana (pantallas),
+# Tempo (trazas), Loki (registros) y Prometheus, y un colector de OpenTelemetry que recibe.
+# Es para aprender, no para producción. La primera descarga pesa cerca de 1 GB.
+#
+# Uso (desde clases/clase-08/laboratorio):
+#   docker compose -f compose.yaml -f trazas.yaml up -d --build
+#   Abre http://localhost:3000 → Explore → Tempo → Search → service.name = api-tramites
+#   docker compose -f compose.yaml -f trazas.yaml down
+
+services:
+  lgtm:
+    image: grafana/otel-lgtm:0.11.10
+    ports:
+      - "127.0.0.1:3000:3000"            # Grafana, solo desde tu computador
+    networks:
+      - observacion
+      - aplicacion                       # la API le envía las trazas por aquí (puerto 4318)
+    restart: unless-stopped
+
+  api-1:
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://lgtm:4318   # con esta variable la API enciende sus trazas
+    depends_on:
+      lgtm:
+        condition: service_started
+
+  api-2:
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://lgtm:4318
+    depends_on:
+      lgtm:
+        condition: service_started

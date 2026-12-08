@@ -1,0 +1,53 @@
+# Clase 8 · Las alertas de Villa Nube.
+#
+# Una alerta que sirve responde cuatro preguntas:
+#   1. ¿Qué siente el USUARIO?     (no «la CPU subió», sino «radicar está fallando»)
+#   2. ¿Cuánto y por cuánto tiempo? (umbral + "for": un pico de 2 segundos no despierta a nadie)
+#   3. ¿Qué tan urgente es?          (severidad: pagina = ahora mismo · ticket = en horario laboral)
+#   4. ¿Qué hago?                    (runbook: el procedimiento paso a paso)
+#
+# Estados: inactive (todo bien) → pending (se cumple, esperando el "for") → firing (¡suena!).
+# En este laboratorio los "for" son cortos (30 s) para verlos en clase. En producción: 2 a 10 min.
+
+groups:
+  - name: villa-nube
+    rules:
+      - alert: RadicarConErrores
+        # De cada 100 radicaciones del último minuto, ¿cuántas terminaron en error del servidor (5xx)?
+        expr: |
+          sum(rate(villa_peticiones_total{ruta=~"/solicitudes.*", estado=~"5.."}[1m]))
+            /
+          sum(rate(villa_peticiones_total{ruta=~"/solicitudes.*"}[1m]))
+            > 0.05
+        for: 30s
+        labels:
+          severidad: pagina
+        annotations:
+          resumen: "Más del 5 % de las radicaciones fallan con error del servidor"
+          impacto: "Los ciudadanos no pueden radicar ni consultar solicitudes"
+          runbook: "runbooks/RB-01-radicar-falla-o-lenta.md"
+
+      - alert: RadicarLenta
+        # El 95 % de las radicaciones tarda menos que este número. Si pasa de 1 segundo, el usuario lo nota.
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(villa_duracion_segundos_bucket{metodo="POST", ruta="/solicitudes"}[1m]))
+          ) > 1
+        for: 30s
+        labels:
+          severidad: pagina
+        annotations:
+          resumen: "Radicar tarda más de 1 segundo (percentil 95)"
+          impacto: "Los ciudadanos esperan; algunos abandonan el trámite"
+          runbook: "runbooks/RB-01-radicar-falla-o-lenta.md"
+
+      - alert: CopiaDeApiCaida
+        # Prometheus no logra leer /metrics de una copia. El balanceador manda todo a la otra.
+        expr: up{job="api"} == 0
+        for: 30s
+        labels:
+          severidad: ticket
+        annotations:
+          resumen: "La copia {{ $labels.copia }} no responde"
+          impacto: "Ninguno visible mientras la otra copia aguante; pero ya no hay respaldo"
+          runbook: "runbooks/RB-02-copia-caida.md"

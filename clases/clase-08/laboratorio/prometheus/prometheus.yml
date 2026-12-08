@@ -1,0 +1,21 @@
+# Clase 8 · Prometheus: el que pregunta.
+# Cada 5 segundos entra a /metrics de cada copia de la API y guarda los números.
+# Si una copia no contesta, guarda up=0 para ella: eso también es una señal.
+global:
+  scrape_interval: 5s          # cada cuánto pregunta (en la nube suele ser 15 s a 1 min)
+  evaluation_interval: 5s      # cada cuánto revisa las reglas de alerta
+
+rule_files:
+  - alertas.yml
+
+scrape_configs:
+  - job_name: api
+    static_configs:
+      - targets: ["api-1:8080", "api-2:8080"]
+        labels:
+          sistema: villa-nube
+    relabel_configs:
+      # "api-1:8080" → copia="api-1" (más fácil de leer en las consultas)
+      - source_labels: [__address__]
+        regex: "([^:]+):.*"
+        target_label: copia
