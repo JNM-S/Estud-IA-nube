@@ -1,0 +1,64 @@
+# Clase 8 · Ejercicio 6 · UNA respuesta posible (no la única). Compárala con la tuya.
+
+groups:
+  - name: villa-nube-mejoradas
+    rules:
+      # 1 · CualquierError500 → un PORCENTAJE sostenido, no un error suelto.
+      #     Un 500 aislado entre miles de peticiones no amerita despertar a nadie: va al tablero.
+      #     Además: «500» exacto dejaba por fuera 502, 503 y 504.
+      - alert: RadicarConErrores
+        expr: |
+          sum(rate(villa_peticiones_total{ruta=~"/solicitudes.*", estado=~"5.."}[5m]))
+            / sum(rate(villa_peticiones_total{ruta=~"/solicitudes.*"}[5m])) > 0.05
+        for: 5m
+        labels:
+          severidad: pagina
+        annotations:
+          resumen: "Más del 5 % de las radicaciones fallan con error del servidor (5 min)"
+          impacto: "Los ciudadanos no pueden radicar ni consultar"
+          runbook: "runbooks/RB-01-radicar-falla-o-lenta.md"
+
+      # 2 · CpuAlta → se borra como «página». La CPU es una CAUSA posible, no un síntoma del usuario.
+      #     Si la CPU alta hace lenta la API, ya suena RadicarLenta. Si no la hace lenta, no hay que
+      #     despertar a nadie. Se deja como ticket para revisar capacidad en horario laboral.
+      - alert: CpuSostenidaAlta
+        expr: rate(process_cpu_seconds_total{job="api"}[10m]) > 0.8
+        for: 30m
+        labels:
+          severidad: ticket
+        annotations:
+          resumen: "La copia {{ $labels.copia }} lleva 30 min con CPU alta: revisar capacidad"
+          impacto: "Ninguno visible todavía"
+
+      # 3 · RadicarLentaPromedio → percentil 95 y menos espera.
+      #     El promedio esconde a los usuarios lentos: si la mitad tarda 0,1 s y la otra mitad 3 s,
+      #     el promedio dice 1,5 s. Y 15 minutos de espera son 15 minutos de ciudadanos esperando.
+      - alert: RadicarLenta
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(villa_duracion_segundos_bucket{metodo="POST", ruta="/solicitudes"}[5m]))
+          ) > 1
+        for: 5m
+        labels:
+          severidad: pagina
+        annotations:
+          resumen: "El 5 % más lento de las radicaciones tarda más de 1 s"
+          impacto: "Los ciudadanos esperan; algunos abandonan el trámite"
+          runbook: "runbooks/RB-01-radicar-falla-o-lenta.md"
+
+      # 4 · Subir el umbral a 50 % no arregla nada: esconde la falla. Con 50 %, el martes no habría sonado.
+      #     Si una alerta suena mucho, la pregunta es POR QUÉ falla tanto, no cómo callarla.
+      #     Se vuelve al 5 % (arriba) y se agrega una alerta para cuando NO hay datos:
+      #     si nadie radica en 15 minutos en horario de oficina, quizás el problema está antes de la API.
+#     El «or vector(0)» cuenta como cero cuando no hay ningún dato: sin él, la ausencia total no sonaría.
+      - alert: NadieRadica
+        expr: |
+          (sum(increase(villa_peticiones_total{metodo="POST", ruta="/solicitudes"}[15m])) or vector(0)) < 1
+          and on() hour() >= 13 and on() hour() < 22
+        for: 5m
+        labels:
+          severidad: ticket
+        annotations:
+          resumen: "Nadie ha radicado en 15 minutos en horario de oficina (8 a. m. a 5 p. m. en Colombia)"
+          impacto: "Puede que los ciudadanos no lleguen a la API: revisar balanceador, DNS y borde"
+          runbook: "runbooks/RB-01-radicar-falla-o-lenta.md"

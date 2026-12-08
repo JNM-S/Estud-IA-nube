@@ -1,0 +1,18 @@
+# bash scripts/seguir-peticion.sh
+# Ensayo real del laboratorio · 2026-12-08 16:43 UTC
+
+
+== 1 · Radico una solicitud y le pongo nombre a la petición: prueba-164342-20670 ==
+  Respuesta: HTTP/1.1 201 CREATED
+  X-Version: 1.0.0
+  X-Request-ID: prueba-164342-20670
+  X-Atendido-Por: 172.20.0.3:8080
+
+== 2 · Todo lo que se escribió sobre la petición prueba-164342-20670 ==
+  hora (UTC)   quién        evento                 estado  tiempo     detalle
+  16:43:42.186 api-2        solicitud_radicada                        id_solicitud=53288495-527a-4221-a0f1-fe399e28587d guardar_ms=19.1
+  16:43:42.187 api-2        peticion               201     19.8 ms    ruta=/solicitudes
+  16:43:42     balanceador  peticion POST          201     21 ms      copia=172.20.0.3:8080 ruta=/solicitudes
+
+Léelo de arriba abajo: la API guardó la solicitud, respondió, y el balanceador anotó qué copia atendió.
+La diferencia entre el tiempo del balanceador y el de la API es lo que tardó la red entre ellos.

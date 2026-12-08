@@ -1,0 +1,8 @@
+# Incidente copia · bash scripts/metricas.sh
+# Ensayo real del laboratorio · 2026-12-08 16:47 UTC
+
+  Último minuto, solo rutas de solicitudes (las sondas de salud no cuentan)
+  copia    ¿arriba?  peticiones/s  % errores 5xx  p95 radicar 
+  api-1    NO        0.27          0 %            24 ms       
+  api-2    sí        2.75          0 %            1180 ms     
+  TOTAL              3.01          0 %            1112 ms     

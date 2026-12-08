@@ -1,0 +1,130 @@
+# Clase 8 · Telemetría, alertas e incidentes revisados por el pipeline
+# Cada vez que alguien cambia la carpeta clases/clase-08, GitHub:
+#   1. revisa scripts, archivos de Compose, reglas de Prometheus y el Terraform opcional (plan sin cuenta)
+#   2. corre el ENSAYO COMPLETO: seguir una petición, métricas, los tres incidentes con sus alertas,
+#      la recuperación y los proyectos de práctica
+#   3. corre el ensayo de la parte opcional de TRAZAS (OpenTelemetry → Tempo → Grafana)
+# Las salidas quedan como artefacto de la ejecución (Actions → la ejecución → Artifacts).
+
+name: Clase 8 · Observabilidad
+
+on:
+  push:
+    paths:
+      - "clases/clase-08/**"
+      - ".github/workflows/clase-08-observabilidad.yml"
+  pull_request:
+    paths:
+      - "clases/clase-08/**"
+      - ".github/workflows/clase-08-observabilidad.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  revisar:
+    name: Scripts, Compose, alertas y Terraform
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: clases/clase-08
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Sintaxis de los scripts
+        run: |
+          for f in scripts/*.sh aws-opcional/sin-cuenta/*.sh; do bash -n "$f" && echo "ok $f"; done
+          for f in scripts/py/*.py proyectos/nivel-2/*.py villa-nube/app/*.py; do python3 -m py_compile "$f" && echo "ok $f"; done
+          node --check proyectos/nivel-2/registro-json.js && echo "ok registro-json.js"
+
+      - name: Los archivos de Compose son válidos
+        run: |
+          cd laboratorio
+          docker compose config -q && echo "ok compose.yaml"
+          docker compose -f compose.yaml -f trazas.yaml config -q && echo "ok trazas.yaml"
+          docker compose -f compose.yaml -f incidentes/lenta.yaml config -q && echo "ok incidentes/lenta.yaml"
+          cd ../proyectos
+          for f in *.yaml; do docker compose -f "$f" config -q && echo "ok $f"; done
+
+      - name: Las reglas de Prometheus son válidas
+        run: |
+          docker run --rm --entrypoint promtool -v "$PWD/laboratorio/prometheus:/p:ro" prom/prometheus:v3.4.1 check config /p/prometheus.yml
+          docker run --rm --entrypoint promtool -v "$PWD/ejercicios/alertas:/p:ro" prom/prometheus:v3.4.1 check rules /p/alertas-ruidosas.yml /p/alertas-mejoradas.yml
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+
+      - name: Terraform opcional · formato, validación y plan sin cuenta
+        working-directory: clases/clase-08/aws-opcional
+        run: |
+          terraform fmt -check -diff
+          terraform init -backend=false -input=false
+          terraform validate
+          bash sin-cuenta/plan-sin-cuenta.sh ensayo-ci pruebas
+          grep -q "Plan: 10 to add" plan-sin-cuenta.txt
+
+      - name: Guardar el plan
+        uses: actions/upload-artifact@v6
+        with:
+          name: plan-aws-clase-08
+          path: clases/clase-08/aws-opcional/plan-sin-cuenta.txt
+
+  ensayo:
+    name: Ensayo completo con Docker
+    needs: revisar
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: clases/clase-08
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Verificar instalación
+        run: bash scripts/verificar-instalacion.sh
+
+      - name: Ensayo de la clase
+        run: bash scripts/ensayo-completo.sh
+
+      - name: Estado de los contenedores (si algo falló)
+        if: failure()
+        run: |
+          docker ps -a
+          cd laboratorio && docker compose logs --tail 60
+
+      - name: Mostrar las salidas en el registro
+        if: always()
+        run: for f in ejercicios/salidas/*.txt; do echo "<<<ARCHIVO $(basename "$f")"; cat "$f"; echo ">>>FIN"; done
+
+      - name: Guardar las salidas
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: salidas-clase-08
+          path: clases/clase-08/ejercicios/salidas/
+
+  trazas:
+    name: Ensayo opcional de trazas
+    needs: revisar
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: clases/clase-08
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Ensayo de trazas
+        run: bash scripts/ensayo-trazas.sh
+
+      - name: Estado de los contenedores (si algo falló)
+        if: failure()
+        run: |
+          docker ps -a
+          cd laboratorio && docker compose -f compose.yaml -f trazas.yaml logs --tail 40 lgtm api-1
+
+      - name: Mostrar las salidas en el registro
+        if: always()
+        run: for f in ejercicios/salidas/2*.txt; do echo "<<<ARCHIVO $(basename "$f")"; cat "$f"; echo ">>>FIN"; done

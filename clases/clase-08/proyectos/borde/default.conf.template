@@ -1,0 +1,32 @@
+# Clase 8 · Un borde que deja rastro, para CUALQUIER proyecto (sin tocar su código).
+# La imagen oficial de nginx reemplaza ${BACKEND} al arrancar (variables de entorno en /etc/nginx/templates).
+# Las variables propias de nginx ($request_id, $status…) no se tocan porque no existen como variables de entorno.
+#
+# Hace dos cosas:
+#   1. Le pone un X-Request-ID a cada petición (o respeta el que traiga) y se lo pasa a tu aplicación.
+#   2. Escribe una línea JSON por petición: ruta, código, cuánto tardó tu aplicación.
+# Con eso ya tienes tu primera SEÑAL: aunque tu aplicación no escriba nada, el borde sí.
+
+map $http_x_request_id $id_peticion {
+  default $http_x_request_id;
+  ""      $request_id;
+}
+
+log_format json escape=json
+  '{"hora":"$time_iso8601","servicio":"borde","request_id":"$id_peticion",'
+  '"metodo":"$request_method","ruta":"$uri","estado":$status,'
+  '"duracion_s":$request_time,"app_s":"$upstream_response_time"}';
+
+server {
+  listen 8080;
+  access_log /dev/stdout json;
+
+  location / {
+    proxy_pass ${BACKEND};
+    proxy_set_header Host $host;
+    proxy_set_header X-Request-ID $id_peticion;
+    proxy_connect_timeout 3s;
+    proxy_hide_header X-Request-ID;
+    add_header X-Request-ID $id_peticion always;
+  }
+}

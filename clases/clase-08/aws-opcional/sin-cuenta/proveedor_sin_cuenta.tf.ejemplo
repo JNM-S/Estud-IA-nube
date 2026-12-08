@@ -1,0 +1,15 @@
+# RETO OPCIONAL · Plan de AWS sin cuenta
+# Este archivo NO se usa directamente: el script plan-sin-cuenta.sh lo copia
+# temporalmente como zz_sin_cuenta_override.tf y lo borra al terminar.
+#
+# Un archivo cuyo nombre termina en _override.tf "sobrescribe" bloques ya
+# declarados. Aquí reemplaza la configuración del proveedor aws con llaves
+# FALSAS y le pide no comprobarlas. Así Terraform puede calcular el plan
+# (qué crearía) sin hablar con AWS. No sirve para apply: AWS rechazaría las llaves.
+provider "aws" {
+  access_key                  = "falsa"
+  secret_key                  = "falsa"
+  skip_credentials_validation = true # no pregunta a AWS si las llaves son válidas
+  skip_requesting_account_id  = true # no pide el número de cuenta
+  skip_metadata_api_check     = true # no busca llaves en la máquina (EC2)
+}

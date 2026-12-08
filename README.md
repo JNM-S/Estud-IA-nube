@@ -15,7 +15,7 @@ Repositorio de trabajo del curso **Capa 2 · Arquitectura en la nube, nivel inte
 | 5 | 3 | Infraestructura como código y entornos con Terraform | [`clases/clase-05`](clases/clase-05/README.md) |
 | 6 | 3 | Actualización, salud y reversión con Kubernetes (minikube) | [`clases/clase-06`](clases/clase-06/README.md) |
 | 7 | 4 | Conectividad, acceso y exposición: zonas de red, balanceador, WAF y diagnóstico | [`clases/clase-07`](clases/clase-07/README.md) |
-| 8 | 4 | Telemetría, alertas y respuesta a incidentes | Próximamente |
+| 8 | 4 | Telemetría, alertas y respuesta a incidentes: registros, métricas, alertas y runbooks | [`clases/clase-08`](clases/clase-08/README.md) |
 | 9–10 | 5 | Auditoría, portafolio y defensa | Próximamente |
 
 ## Talleres
@@ -60,10 +60,19 @@ clases/
     ejercicios/        la propuesta de la IA, el ejercicio para completar y las salidas guardadas
     proyectos/         los proyectos de práctica detrás de un borde y la plantilla para el tuyo
     aws-opcional/      la misma red en AWS con Terraform: VPC, grupos de seguridad, ALB y WAF
+  clase-08/
+    README.md          guía del estudiante de la Clase 8
+    villa-nube/        la API 1.0.0 con registros JSON, /metrics y trazas opcionales
+    laboratorio/       balanceador con request_id, Prometheus con sus alertas, trazas (opcional) e incidentes
+    scripts/           seguir una petición, registros, tráfico, métricas, alertas, incidentes y los ensayos
+    runbooks/          los runbooks de Villa Nube
+    ejercicios/        el incidente del martes, alertas ruidosas, la propuesta de la IA y las salidas guardadas
+    proyectos/         los proyectos de práctica detrás de un borde que escribe JSON, y código de nivel 2
+    aws-opcional/      lo mismo en AWS con Terraform: CloudWatch Logs, filtros de métrica, alarmas y SNS
 .github/workflows/     los workflows de GitHub Actions (Clase 4 en adelante)
 proyectos/             proyectos de práctica para quien no tiene uno propio
 .devcontainer/         entorno de GitHub Codespaces para todo el curso (Docker, Terraform, minikube y kubectl)
-docs/                  guías de apoyo (Codespaces, minikube, Kubernetes, redes)
+docs/                  guías de apoyo (Codespaces, minikube, Kubernetes, redes, observabilidad)
 ```
 
 Cada carpeta de clase es **completa y funciona sola**: si te atrasas o faltaste, entra a la carpeta de la clase y arranca desde ahí. El laboratorio de una clase parte del de la anterior y le agrega una capa (contenedor, integración continua, despliegue, infraestructura como código, red y observación).
