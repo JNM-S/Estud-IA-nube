@@ -17,12 +17,13 @@ def consulta(expr):
 consultas = {
     "arriba": 'up{job="api"}',
     "pet_s": f"sum by (copia) (rate(villa_peticiones_total{{{SOLICITUDES}}}[1m]))",
-    "err": f'sum by (copia) (rate(villa_peticiones_total{{{SOLICITUDES}, estado=~"5.."}}[1m])) / sum by (copia) (rate(villa_peticiones_total{{{SOLICITUDES}}}[1m]))',
+    # «or … * 0»: si no hubo ningún 5xx, cuenta 0 errores (sin eso, Prometheus no devuelve nada)
+    "err": f'(sum by (copia) (rate(villa_peticiones_total{{{SOLICITUDES}, estado=~"5.."}}[1m])) or sum by (copia) (rate(villa_peticiones_total{{{SOLICITUDES}}}[1m])) * 0) / sum by (copia) (rate(villa_peticiones_total{{{SOLICITUDES}}}[1m]))',
     "p95": f"histogram_quantile(0.95, sum by (le, copia) (rate(villa_duracion_segundos_bucket{{{RADICAR}}}[1m])))",
 }
 totales = {
     "pet_s": f"sum(rate(villa_peticiones_total{{{SOLICITUDES}}}[1m]))",
-    "err": f'sum(rate(villa_peticiones_total{{{SOLICITUDES}, estado=~"5.."}}[1m])) / sum(rate(villa_peticiones_total{{{SOLICITUDES}}}[1m]))',
+    "err": f'(sum(rate(villa_peticiones_total{{{SOLICITUDES}, estado=~"5.."}}[1m])) or vector(0)) / sum(rate(villa_peticiones_total{{{SOLICITUDES}}}[1m]))',
     "p95": f"histogram_quantile(0.95, sum by (le) (rate(villa_duracion_segundos_bucket{{{RADICAR}}}[1m])))",
 }
 filas = {}

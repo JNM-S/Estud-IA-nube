@@ -1,5 +1,6 @@
 """Muestra el estado de las alertas de Prometheus. Con --esperar NOMBRE ESTADO SEGUNDOS, espera ese estado."""
 import json
+import re
 import os
 import sys
 import time
@@ -18,7 +19,8 @@ def mostrar():
         estado = r["state"]
         marca = {"inactive": "  ", "pending": "… ", "firing": "🔔"}.get(estado, "  ")
         desde = ""
-        resumen = r["annotations"].get("resumen", "")
+        # Sin alerta activa, las plantillas como {{ $labels.copia }} no tienen con qué llenarse
+        resumen = re.sub(r"\{\{.*?\}\}", "…", r["annotations"].get("resumen", ""))
         if r.get("alerts"):
             a = r["alerts"][0]
             desde = a.get("activeAt", "")[11:19]
