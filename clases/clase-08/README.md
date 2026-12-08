@@ -190,7 +190,12 @@ docker compose ps
 - [ ] En `PORTS`, el balanceador dice `0.0.0.0:8080->8080/tcp` y Prometheus dice `127.0.0.1:9090->9090/tcp`.
 
 ```text
-@@SALIDA:01-arranque.txt@@
+SERVICE       STATUS                    PORTS
+api-1         Up 6 seconds (healthy)    8080/tcp
+api-2         Up 6 seconds (healthy)    8080/tcp
+balanceador   Up Less than a second     80/tcp, 0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp
+base-datos    Up 10 seconds (healthy)   5432/tcp
+prometheus    Up 10 seconds (healthy)   127.0.0.1:9090->9090/tcp
 ```
 
 **Para entender · el `127.0.0.1` de Prometheus.** Es la lección de la Clase 7: Prometheus ve todo el sistema, así que solo **tu computador** puede entrar a él. Los usuarios entran por el balanceador (`0.0.0.0`). Fíjate también que el balanceador responde `404` si alguien pide `/metrics` desde afuera: las métricas son para Prometheus, que entra por la red interna.
@@ -211,7 +216,16 @@ bash scripts/seguir-peticion.sh
 ```
 
 ```text
-@@SALIDA:03-seguir-peticion.txt@@
+== 1 · Radico una solicitud y le pongo nombre a la petición: prueba-164342-20670 ==
+  Respuesta: HTTP/1.1 201 CREATED
+  X-Version: 1.0.0
+  X-Request-ID: prueba-164342-20670
+  X-Atendido-Por: 172.20.0.3:8080
+== 2 · Todo lo que se escribió sobre la petición prueba-164342-20670 ==
+  hora (UTC)   quién        evento                 estado  tiempo     detalle
+  16:43:42.186 api-2        solicitud_radicada                        id_solicitud=53288495-527a-4221-a0f1-fe399e28587d guardar_ms=19.1
+  16:43:42.187 api-2        peticion               201     19.8 ms    ruta=/solicitudes
+  16:43:42     balanceador  peticion POST          201     21 ms      copia=172.20.0.3:8080 ruta=/solicitudes
 ```
 
 - [ ] Ves **tres líneas** con el mismo `request_id`: dos de la API (`solicitud_radicada` y `peticion`) y una del `balanceador`.
@@ -229,7 +243,11 @@ bash scripts/metricas.sh
 ```
 
 ```text
-@@SALIDA:05-metricas-normal.txt@@
+  Último minuto, solo rutas de solicitudes (las sondas de salud no cuentan)
+  copia    ¿arriba?  peticiones/s  % errores 5xx  p95 radicar 
+  api-1    sí        2.30          0 %            24 ms       
+  api-2    sí        2.30          0 %            24 ms       
+  TOTAL              4.60          0 %            24 ms       
 ```
 
 - [ ] Las dos copias dicen `¿arriba? sí`, con `% errores 5xx` en 0 y un `p95 radicar` de pocos milisegundos.
@@ -238,7 +256,22 @@ bash scripts/metricas.sh
 **Para entender · de dónde salen los números.** Abre `http://localhost:9090/targets`: Prometheus muestra las dos copias de la API y cuándo les preguntó por última vez. Lo que lee es **texto plano**, así:
 
 ```text
-@@SALIDA:07-metrics-crudo.txt@@
+# HELP villa_peticiones_total Peticiones atendidas por la API
+# TYPE villa_peticiones_total counter
+villa_peticiones_total{estado="200",metodo="GET",ruta="/salud"} 7.0
+villa_peticiones_total{estado="200",metodo="GET",ruta="/listo"} 1.0
+villa_peticiones_total{estado="201",metodo="POST",ruta="/solicitudes"} 64.0
+villa_peticiones_total{estado="422",metodo="POST",ruta="/solicitudes"} 1.0
+villa_peticiones_total{estado="400",metodo="POST",ruta="/solicitudes"} 12.0
+villa_peticiones_total{estado="200",metodo="GET",ruta="/solicitudes"} 60.0
+villa_duracion_segundos_bucket{le="0.025",metodo="POST",ruta="/solicitudes"} 76.0
+villa_duracion_segundos_bucket{le="0.05",metodo="POST",ruta="/solicitudes"} 77.0
+villa_duracion_segundos_bucket{le="0.1",metodo="POST",ruta="/solicitudes"} 77.0
+villa_duracion_segundos_bucket{le="0.25",metodo="POST",ruta="/solicitudes"} 77.0
+villa_duracion_segundos_bucket{le="0.5",metodo="POST",ruta="/solicitudes"} 77.0
+villa_duracion_segundos_bucket{le="1.0",metodo="POST",ruta="/solicitudes"} 77.0
+villa_duracion_segundos_bucket{le="2.0",metodo="POST",ruta="/solicitudes"} 77.0
+villa_duracion_segundos_bucket{le="5.0",metodo="POST",ruta="/solicitudes"} 77.0
 ```
 
 Cada línea es un contador: «llevo 87 POST a `/solicitudes` con código 201». Los `bucket` cuentan cuántas peticiones tardaron **menos de** cierto tiempo (`le` = *less or equal*). Con eso Prometheus calcula el p95 sin guardar cada petición.
@@ -250,7 +283,10 @@ bash scripts/alertas.sh
 ```
 
 ```text
-@@SALIDA:06-alertas-normal.txt@@
+  alerta             estado    severidad  desde (UTC)  resumen
+  RadicarConErrores  inactive  pagina                  Más del 5 % de las radicaciones fallan con error del servidor
+  RadicarLenta       inactive  pagina                  Radicar tarda más de 1 segundo (percentil 95)
+  CopiaDeApiCaida    inactive  ticket                  La copia … no responde
 ```
 
 - [ ] Las tres alertas están en `inactive`. Ábrelas también en `http://localhost:9090/alerts`.
@@ -306,7 +342,11 @@ bash scripts/alertas.sh
 - [ ] `RadicarLenta` pasa de `inactive` a `pending` y luego a `firing`. Anota la hora de cada cambio.
 
 ```text
-@@SALIDA:09-lenta-alertas.txt@@
+  alerta             estado    severidad  desde (UTC)  resumen
+  RadicarConErrores  inactive  pagina                  Más del 5 % de las radicaciones fallan con error del servidor
+🔔RadicarLenta       firing    pagina     16:45:05     Radicar tarda más de 1 segundo (percentil 95)
+                     → runbook: runbooks/RB-01-radicar-falla-o-lenta.md
+  CopiaDeApiCaida    inactive  ticket                  La copia … no responde
 ```
 
 **Paso 3.** Abre `runbooks/RB-01-radicar-falla-o-lenta.md` y **síguelo**, paso a paso, sin saltarte ninguno. El paso 2 te pide:
@@ -316,12 +356,18 @@ bash scripts/metricas.sh
 ```
 
 ```text
-@@SALIDA:10-lenta-metricas.txt@@
+  Último minuto, solo rutas de solicitudes (las sondas de salud no cuentan)
+  copia    ¿arriba?  peticiones/s  % errores 5xx  p95 radicar 
+  api-1    sí        1.49          0 %            24 ms       
+  api-2    sí        0.83          0 %            1940 ms     
+  TOTAL              2.32          0 %            1821 ms     
 ```
 
 **Predice antes de ver.** El `TOTAL` dice que radicar está lenta. ¿Qué esperas ver por copia? ______________________
 
 - [ ] Por copia, una tiene el p95 alto y la otra no. ¿Cuál? ______
+
+**Para entender · un p95 estimado.** Prometheus no guarda cada petición: cuenta cuántas cayeron en cada rango del histograma (hasta 1 s, hasta 2 s…) y estima el percentil dentro del rango. Por eso dice 1 940 ms aunque cada radicación lenta tardó unos 1 520 ms: sabe que está entre 1 y 2 segundos. Para una alerta basta; para medir con precisión, mira los registros.
 - [ ] `RadicarConErrores` **no** suena. Lento no es lo mismo que caído: todas las radicaciones terminan bien, solo que tarde.
 
 **Paso 4.** El runbook te manda a los registros de esa copia:
@@ -331,7 +377,14 @@ bash scripts/registros.sh evento=solicitud_radicada
 ```
 
 ```text
-@@SALIDA:11-lenta-registros.txt@@
+  16:45:32.912 api-1        solicitud_radicada                        id_solicitud=… guardar_ms=15.9
+  16:45:33.272 api-1        solicitud_radicada                        id_solicitud=… guardar_ms=14.6
+  16:45:33.647 api-1        solicitud_radicada                        id_solicitud=… guardar_ms=22.5
+  16:45:34.021 api-1        solicitud_radicada                        id_solicitud=… guardar_ms=16.5
+  16:45:34.382 api-1        solicitud_radicada                        id_solicitud=… guardar_ms=15.3
+  16:45:36.250 api-2        solicitud_radicada                        id_solicitud=… guardar_ms=1517.1
+  16:45:38.121 api-2        solicitud_radicada                        id_solicitud=… guardar_ms=1517.2
+  … 101 líneas más antiguas no se muestran
 ```
 
 - [ ] `guardar_ms` es alto solo en una copia: el tiempo se va **guardando**, no validando.
@@ -358,7 +411,9 @@ bash scripts/trafico.sh 90
 - [ ] El tráfico terminó **sin ningún 5xx**: los ciudadanos no lo notaron.
 
 ```text
-@@SALIDA:14-copia-trafico.txt@@
+Enviando peticiones a http://localhost:8080 durante 70 s (radicar, consultar y algunas con datos malos)…
+Tráfico terminado. Códigos recibidos: 200×153 201×153 400×30
+(200/201 = bien · 400 = el ciudadano se equivocó · 5xx = falló el sistema · 000 = no hubo respuesta)
 ```
 
 Sigan `runbooks/RB-02-copia-caida.md` y recuperen: `bash scripts/provocar-incidente.sh ninguno`.
@@ -596,16 +651,30 @@ up{job="api"}
   ```
 
   ```text
-  @@SALIDA:20-traza-normal.txt@@
+  Radico una solicitud (request_id traza-164420-18713)…
+trace_id: 4e13cb8c3f6bcb2f5857e2d2bf45f4a4
+  tramo                              copia     empieza      dura  0 ─────────────── 18 ms
+  POST /solicitudes                  api-2       0.0ms    17.9ms  ██████████████████████████████
+  validar_solicitud                  api-2       0.6ms     0.0ms   █
+  guardar_solicitud                  api-2       0.7ms    16.6ms   ███████████████████████████
+  CREATE                             api-2       9.8ms     0.6ms                  █
+  INSERT                             api-2      16.1ms     1.0ms                             █
   ```
 
   Abre `http://localhost:3000` → *Explore* → *Tempo* → *Search*, y busca `service.name = api-tramites`. Ahora provoca el incidente lento con trazas encendidas (`docker compose -f compose.yaml -f trazas.yaml -f incidentes/lenta.yaml up -d api-2`) y repite `ver-traza.sh` hasta que atienda `api-2`:
 
   ```text
-  @@SALIDA:21-traza-lenta.txt@@
+  Radico una solicitud (request_id traza-164437-3945)…
+trace_id: fe7fab71008d8bd65a5e66218c61053b
+  tramo                              copia     empieza      dura  0 ─────────────── 1518 ms
+  POST /solicitudes                  api-2       0.0ms  1517.7ms  ██████████████████████████████
+  validar_solicitud                  api-2       0.6ms     0.0ms  █
+  guardar_solicitud                  api-2       0.7ms  1516.3ms  █████████████████████████████
+  CREATE                             api-2       8.5ms     0.5ms  █
+  INSERT                             api-2    1515.6ms     1.0ms                               █
   ```
 
-  ¿En qué tramo se fue el tiempo? ¿Qué tramos **no** aparecen (el balanceador, por ejemplo) y por qué? Esa es la frontera de lo instrumentado.
+  ¿En qué tramo se fue el tiempo? Mira bien: `guardar_solicitud` dura 1,5 s, pero entre `CREATE` e `INSERT` hay un hueco que **ningún tramo** mide (es el retraso artificial del laboratorio). Una traza solo muestra lo instrumentado: un hueco así puede ser una espera, una llamada sin instrumentar o un servicio que no envía trazas. ¿Qué otros tramos **no** aparecen (el balanceador, por ejemplo) y por qué? Esa es la frontera de lo instrumentado.
 - **Escribe una alerta nueva.** Agrega a `laboratorio/prometheus/alertas.yml` una alerta para «consultar una solicitud tarda más de 500 ms (p95)». Recarga Prometheus sin reiniciarlo: `curl -X POST http://localhost:9090/-/reload`. ¿Aparece en `/alerts`?
 - **Lo mismo en AWS.** `aws-opcional/` tiene el grupo de registros, los filtros de métrica, las tres alarmas (una con detección de anomalías) y el tema de SNS en Terraform. Sin cuenta: `bash sin-cuenta/plan-sin-cuenta.sh tu-usuario`. ¿Por qué la alarma de anomalías usa `treat_missing_data = "breaching"` y las otras no?
 - **Más a fondo.** `docs/guia-observabilidad.md`: los tres pilares, los cuatro números dorados, SLI y SLO, OpenTelemetry por dentro, costos y retención, y su equivalente en AWS, Azure y Google Cloud.
