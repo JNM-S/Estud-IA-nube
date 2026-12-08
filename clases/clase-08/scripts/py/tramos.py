@@ -6,14 +6,17 @@ datos = json.load(sys.stdin)
 datos = datos.get("trace", datos)
 lotes = datos.get("batches") or datos.get("resourceSpans") or []
 tramos = []
+raiz = False
 for lote in lotes:
     servicio = next((a["value"].get("stringValue") for a in lote.get("resource", {}).get("attributes", [])
                      if a["key"] == "service.instance.id"), "?")
     for scope in lote.get("scopeSpans") or lote.get("instrumentationLibrarySpans") or []:
         for t in scope.get("spans", []):
             tramos.append((int(t["startTimeUnixNano"]), int(t["endTimeUnixNano"]), t["name"], servicio))
-if not tramos:
-    print("  La traza no tiene tramos (¿todavía no llega a Tempo? espera 10 s y repite)")
+            raiz = raiz or not t.get("parentSpanId")
+if not raiz:
+    # Los tramos llegan por lotes: hasta que no llega el tramo principal, la traza está incompleta
+    print("  La traza todavía está incompleta en Tempo (espera unos segundos y repite)")
     sys.exit(1)
 tramos.sort()
 cero, fin = tramos[0][0], max(t[1] for t in tramos)
