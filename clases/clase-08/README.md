@@ -136,6 +136,8 @@ Todos se escriben desde `clases/clase-08` (los de `docker compose`, desde `clase
 | `bash scripts/metricas.sh` | Las cuatro cifras de Prometheus, en total y por copia | No |
 | `bash scripts/alertas.sh` | Qué alertas están sonando | No |
 | `bash scripts/provocar-incidente.sh lenta` | Provoca un incidente controlado (`lenta`, `copia`, `base-datos`, `ninguno`) | **Sí** |
+| `bash scripts/vigia.sh ARCHIVO --ruta /algo` | La alerta de tu proyecto, aplicada sobre los registros del borde | No |
+| `bash scripts/visitas.sh URL 30` | Visitas de prueba a cualquier dirección durante 30 s | No |
 | `docker compose down` | Apaga el laboratorio (`-v` borra también los datos) | **Sí** |
 
 En el navegador: **Prometheus** en `http://localhost:9090` (pestañas *Query* y *Alerts*).
@@ -205,6 +207,21 @@ prometheus    Up 10 seconds (healthy)   127.0.0.1:9090->9090/tcp
 ```bash
 cd ..
 URL=http://localhost:8080 bash villa-nube/scripts/verificar.sh
+```
+
+```text
+Verificando http://localhost:8080
+P1 · El servicio está vivo e informa su versión
+  ✔ /salud → 200 {"estado":"ok","pod":"api-2","version":"1.0.0"}
+P2 · El servicio está listo: su base de datos responde
+  ✔ /listo → 200 {"base_de_datos":"postgresql","estado":"listo","version":"1.0.0"}
+P3 · Un ciudadano radica una solicitud y puede consultarla
+  ✔ POST /solicitudes → 201 (id d58e99f1-6096-4570-8dbd-590cb682c09d)
+  ✔ GET /solicitudes/d58e99f1-6096-4570-8dbd-590cb682c09d → 200
+P4 · La regla del negocio se cumple: un documento vencido se rechaza
+  ✔ documento vencido → 422
+
+Resultado: 5 pasaron, 0 fallaron
 ```
 
 - [ ] P1 a P4 pasan (`✔`). Hoy la aplicación no cambia: cambia lo que **deja ver**.
@@ -320,26 +337,44 @@ Para cada pregunta, marca la señal que la responde mejor y escribe el comando o
 
 ## Ejercicio 4 · Incidente controlado con runbook
 
-*En parejas · 30 minutos.* Una persona **opera** (escribe los comandos) y la otra **registra** (anota hora, señal y decisión en `plantillas/registro-de-incidente.md`). En el incidente 2 cambian de rol.
+*En parejas · 30 minutos.* Una persona **opera** (escribe los comandos) y la otra **registra** (anota hora, señal y decisión). En el incidente 2 cambian de rol.
 
 **Qué vas a aprender:** a responder una alerta siguiendo un runbook, a ir del número agregado al detalle y a arreglar **volviendo al archivo**, no a mano.
 
-**Incidente 1 · «lenta» (15 minutos)**
+**Antes de empezar.** Quien registra copia `plantillas/registro-de-incidente.md` y llena una fila de la línea de tiempo por cada cosa que pase. Así se ve una fila bien escrita y una mal escrita:
 
-**Paso 1.** Provoca el incidente y genera tráfico en segundo plano. **No mires** qué hace el script: en la vida real nadie te avisa.
+| | Hora (UTC) | Qué pasó | Dónde lo vi |
+| --- | --- | --- | --- |
+| Bien | 16:45:05 | `RadicarLenta` pasa a `firing` | `bash scripts/alertas.sh`, columna «desde» |
+| Mal | como a las 4 | se puso lento | en el computador |
+
+La buena dice **cuándo** (con la hora que da la herramienta, no la del reloj de pared), **qué** exactamente y **dónde** lo puede volver a ver otra persona.
+
+### Incidente 1 · «lenta» (15 minutos)
+
+**Paso 1 · Provoca el incidente y genera tráfico.** El script no te dice qué rompió: en la vida real nadie te avisa. **No abras** `incidentes/` ni el script hasta terminar.
 
 ```bash
 bash scripts/provocar-incidente.sh lenta
 bash scripts/trafico.sh 180 &
 ```
 
-**Paso 2.** Espera la alerta. Cada 20 segundos:
+```text
+ Container villa-nube-obs-api-2-1 Starting 
+ Container villa-nube-obs-api-2-1 Started 
+Incidente «lenta» provocado. No te digo qué ni dónde: eso lo descubres con el runbook.
+Ahora genera tráfico (bash scripts/trafico.sh 90) y observa: bash scripts/alertas.sh y bash scripts/metricas.sh
+```
+
+El `&` deja el tráfico corriendo «detrás» durante 3 minutos y te devuelve la terminal. Cuando termine, escribirá su resumen aunque estés escribiendo otra cosa: es normal.
+
+**Paso 2 · Espera la alerta.** Cada 20 segundos:
 
 ```bash
 bash scripts/alertas.sh
 ```
 
-- [ ] `RadicarLenta` pasa de `inactive` a `pending` y luego a `firing`. Anota la hora de cada cambio.
+- [ ] `RadicarLenta` pasa de `inactive` a `pending` y luego a `firing` (tarda entre 1 y 2 minutos). Anota la hora de cada cambio.
 
 ```text
   alerta             estado    severidad  desde (UTC)  resumen
@@ -349,11 +384,15 @@ bash scripts/alertas.sh
   CopiaDeApiCaida    inactive  ticket                  La copia … no responde
 ```
 
-**Paso 3.** Abre `runbooks/RB-01-radicar-falla-o-lenta.md` y **síguelo**, paso a paso, sin saltarte ninguno. El paso 2 te pide:
+**Para entender · por qué tarda.** La alerta mira **el último minuto** de datos y además exige que la condición se cumpla **30 segundos seguidos**. Las primeras peticiones lentas no bastan: hace falta que el percentil del último minuto suba de 1 s, y luego esperar el `for`. En producción la espera suele ser de 5 minutos.
+
+**Paso 3 · Sigue el runbook.** Abre `runbooks/RB-01-radicar-falla-o-lenta.md` y **síguelo** paso a paso, sin saltarte ninguno. El paso 1 confirma lo que siente el ciudadano (`verificar.sh` pasa, pero lento) y el paso 2 te pide:
 
 ```bash
 bash scripts/metricas.sh
 ```
+
+**Predice antes de ver.** El `TOTAL` va a decir que radicar está lenta. ¿Qué esperas ver por copia? ______________________
 
 ```text
   Último minuto, solo rutas de solicitudes (las sondas de salud no cuentan)
@@ -363,14 +402,12 @@ bash scripts/metricas.sh
   TOTAL              2.32          0 %            1821 ms     
 ```
 
-**Predice antes de ver.** El `TOTAL` dice que radicar está lenta. ¿Qué esperas ver por copia? ______________________
-
 - [ ] Por copia, una tiene el p95 alto y la otra no. ¿Cuál? ______
+- [ ] `RadicarConErrores` **no** suena: `% errores 5xx` está en 0. Lento no es lo mismo que caído: todas las radicaciones terminan bien, solo que tarde.
 
-**Para entender · un p95 estimado.** Prometheus no guarda cada petición: cuenta cuántas cayeron en cada rango del histograma (hasta 1 s, hasta 2 s…) y estima el percentil dentro del rango. Por eso dice 1 940 ms aunque cada radicación lenta tardó unos 1 520 ms: sabe que está entre 1 y 2 segundos. Para una alerta basta; para medir con precisión, mira los registros.
-- [ ] `RadicarConErrores` **no** suena. Lento no es lo mismo que caído: todas las radicaciones terminan bien, solo que tarde.
+**Para entender · un p95 estimado.** Prometheus no guarda cada petición: cuenta cuántas cayeron en cada rango del histograma (hasta 1 s, hasta 2 s…) y estima el percentil dentro del rango. Por eso dice 1 940 ms aunque cada radicación lenta tardó unos 1 520 ms: sabe que está entre 1 y 2 segundos. Para una alerta basta; para medir con precisión, mira los registros. Fíjate también en `peticiones/s`: la copia lenta atiende **menos**, porque cada petición la ocupa más tiempo.
 
-**Paso 4.** El runbook te manda a los registros de esa copia:
+**Paso 4 · Del número al detalle.** La tabla del runbook dice: una sola copia mala → paso 3 del runbook, los registros de esa copia.
 
 ```bash
 bash scripts/registros.sh evento=solicitud_radicada
@@ -387,32 +424,77 @@ bash scripts/registros.sh evento=solicitud_radicada
   … 101 líneas más antiguas no se muestran
 ```
 
-- [ ] `guardar_ms` es alto solo en una copia: el tiempo se va **guardando**, no validando.
-- [ ] Siguiendo el runbook, descubriste **qué cambió** en esa copia (paso 3 del runbook): ______________________
+- [ ] `guardar_ms` es alto solo en una copia: el tiempo se va **guardando** en la base de datos, no validando.
 
-**Paso 5.** Arregla como dice el runbook: volviendo a lo que dice el archivo.
+El runbook pregunta **qué cambió** en esa copia y te da el comando para ver su configuración real:
+
+```bash
+cd laboratorio && docker compose exec api-2 env | grep -E 'DB_|RETRASO|APP_VERSION'; cd ..
+```
+
+- [ ] Hay una variable que **no** está en `laboratorio/compose.yaml`. ¿Cuál? ______________________
+
+**Paso 5 · Arregla volviendo al archivo, y verifica.**
 
 ```bash
 bash scripts/provocar-incidente.sh ninguno
 ```
 
-Espera uno o dos minutos con el tráfico corriendo y verifica (paso 5 del runbook): `metricas.sh` y `alertas.sh`.
+```text
+Sin incidentes: el laboratorio quedó como dice compose.yaml.
+Fíjate: el arreglo se hizo volviendo al archivo, no a mano dentro de un contenedor.
+Ahora genera tráfico (bash scripts/trafico.sh 90) y observa: bash scripts/alertas.sh y bash scripts/metricas.sh
+```
+
+Espera uno o dos minutos con el tráfico corriendo (si ya terminó, `bash scripts/trafico.sh 90 &`) y haz el paso 5 del runbook:
+
+```bash
+bash scripts/metricas.sh
+bash scripts/alertas.sh
+```
+
+```text
+  Último minuto, solo rutas de solicitudes (las sondas de salud no cuentan)
+  copia    ¿arriba?  peticiones/s  % errores 5xx  p95 radicar 
+  api-1    sí        3.20          0 %            24 ms       
+  api-2    sí        3.20          0 %            24 ms       
+  TOTAL              6.40          0 %            24 ms       
+```
+
+- [ ] Las dos copias vuelven a tener un p95 de pocos milisegundos y `RadicarLenta` vuelve a `inactive`.
+- [ ] Quien registra escribe el resumen: síntoma, evidencia, hipótesis, decisión y verificación.
 
 **Para entender · por qué no se arregla a mano.** La copia lenta tenía una configuración que **no estaba** en `compose.yaml`. Si la hubieras arreglado entrando al contenedor, el archivo seguiría diciendo una cosa y la realidad otra. Eso es la **deriva** (*drift*) que viste en Terraform en la Clase 5: el próximo `docker compose up` o `terraform apply` puede deshacer tu arreglo, o el problema puede volver sin que nadie sepa por qué. El arreglo que vale es el que queda **en el archivo y en Git**.
 
-**Incidente 2 · «copia» (10 minutos).** Cambien de rol.
+### Incidente 2 · «copia» (10 minutos)
+
+Cambien de rol. Antes de empezar, `bash scripts/alertas.sh` debe mostrar las tres alertas en `inactive`; si `RadicarLenta` sigue sonando, esperen un minuto.
 
 ```bash
 bash scripts/provocar-incidente.sh copia
 bash scripts/trafico.sh 90
 ```
 
-- [ ] `CopiaDeApiCaida` suena, con severidad `ticket`.
+Mientras corre el tráfico, en otra terminal (o al terminar):
+
+```bash
+bash scripts/alertas.sh
+```
+
+```text
+  alerta             estado    severidad  desde (UTC)  resumen
+  RadicarConErrores  inactive  pagina                  Más del 5 % de las radicaciones fallan con error del servidor
+  RadicarLenta       inactive  pagina                  Radicar tarda más de 1 segundo (percentil 95)
+🔔CopiaDeApiCaida    firing    ticket     19:31:55     La copia api-1 no responde
+                     → runbook: runbooks/RB-02-copia-caida.md
+```
+
+- [ ] `CopiaDeApiCaida` suena, con severidad `ticket`, y dice cuál copia.
 - [ ] El tráfico terminó **sin ningún 5xx**: los ciudadanos no lo notaron.
 
 ```text
 Enviando peticiones a http://localhost:8080 durante 70 s (radicar, consultar y algunas con datos malos)…
-Tráfico terminado. Códigos recibidos: 200×153 201×153 400×30
+Tráfico terminado. Códigos recibidos: 200×162 201×162 400×32
 (200/201 = bien · 400 = el ciudadano se equivocó · 5xx = falló el sistema · 000 = no hubo respuesta)
 ```
 
@@ -420,9 +502,37 @@ Sigan `runbooks/RB-02-copia-caida.md` y recuperen: `bash scripts/provocar-incide
 
 **Piensa como arquitecto.** Ningún ciudadano notó la copia caída. ¿Para qué sirve entonces esta alerta? Si la quitaras, ¿qué pasaría el día que la segunda copia también cayera? ______________________
 
-**Incidente 3 · «base-datos» (para casa).** `bash scripts/provocar-incidente.sh base-datos`, tráfico y `RB-01`. ¿Qué alerta suena ahora? ¿Qué dice el `detalle` del registro de error? ¿Qué paso del runbook te manda a la Clase 7?
+### Incidente 3 · «base-datos» (para casa)
 
-> **Sin Docker:** `ejercicios/salidas/09` a `11` (lenta), `12` a `14` (copia) y `15` a `18` (base de datos y recuperación).
+```bash
+bash scripts/provocar-incidente.sh base-datos
+bash scripts/trafico.sh 90 &
+bash scripts/alertas.sh            # repite hasta que algo suene
+bash scripts/registros.sh nivel=ERROR
+```
+
+Sigue `RB-01` y responde: ¿qué alerta suena ahora y por qué no es la misma de antes? ¿El problema es de una copia o de las dos? ¿Qué paso del runbook te manda a las tres preguntas de la Clase 7? Cuando termines, compara:
+
+```text
+  alerta             estado    severidad  desde (UTC)  resumen
+🔔RadicarConErrores  firing    pagina     19:33:15     Más del 5 % de las radicaciones fallan con error del servidor
+                     → runbook: runbooks/RB-01-radicar-falla-o-lenta.md
+  RadicarLenta       inactive  pagina                  Radicar tarda más de 1 segundo (percentil 95)
+  CopiaDeApiCaida    inactive  ticket                  La copia … no responde
+```
+
+```text
+  19:33:48.947 api-1        error_inesperado                          tipo=OperationalError detalle=failed to resolve host 'base-datos': [Errno -3] Te
+  19:33:48.954 api-2        error_inesperado                          tipo=OperationalError detalle=failed to resolve host 'base-datos': [Errno -3] Te
+  19:33:49.277 api-1        error_inesperado                          tipo=OperationalError detalle=failed to resolve host 'base-datos': [Errno -3] Te
+  19:33:49.286 api-2        error_inesperado                          tipo=OperationalError detalle=failed to resolve host 'base-datos': [Errno -3] Te
+  19:33:49.607 api-1        error_inesperado                          tipo=OperationalError detalle=failed to resolve host 'base-datos': [Errno -3] Te
+  … 209 líneas más antiguas no se muestran
+```
+
+**Para entender · cómo leer el error.** `failed to resolve host 'base-datos'` es la falla de **nombre** de la Clase 7: la API pregunta por `base-datos` y el DNS de Docker ya no la conoce porque el contenedor está apagado. Las dos copias fallan igual: el problema es algo que **comparten**. Recupera con `bash scripts/provocar-incidente.sh ninguno`.
+
+> **Sin Docker:** `ejercicios/salidas/` · `00-provocar-lenta` y `09` a `13` (lenta), `14` a `16` (copia), `17` a `20` (base de datos y recuperación).
 
 ## Ejercicio 5 · El incidente del martes
 
@@ -430,46 +540,89 @@ Sigan `runbooks/RB-02-copia-caida.md` y recuperen: `bash scripts/provocar-incide
 
 **Qué vas a aprender:** a reconstruir lo que pasó con evidencia, a desconfiar de las coincidencias y a reconocer lo que **no** puedes ver.
 
-Abre `ejercicios/incidente-del-martes/`. Están los registros del balanceador, de `api-1`, de `api-2` y de la base de datos principal, el ticket del ejercicio 1, el chat del equipo, el registro de cambios y el inventario. En el chat, Ana dice: *«¡Es el respaldo!»*. Luis propone cancelar el respaldo y subir el umbral de la alerta a 50 %.
+Abre `ejercicios/incidente-del-martes/`. Están los registros del balanceador, de `api-1`, de `api-2` y de la base de datos principal, el ticket del ejercicio 1, el chat del equipo, el registro de cambios y el inventario. Empiecen leyendo el **chat** (2 minutos): ahí Ana dice *«¡Es el respaldo!»* y Luis propone cancelar el respaldo y subir el umbral de la alerta a 50 %. Su trabajo es decidir, **con evidencia**, si tienen razón.
 
-**Paso 1 · El ticket (5 minutos).** Sigue el código de la ciudadana:
+**Paso 1 · El ticket (4 minutos).** Sigue el código de la ciudadana:
 
 ```bash
 grep 7f3a9c2e41d0 ejercicios/incidente-del-martes/*.log
 ```
 
-¿Qué copia la atendió? ¿Qué dice el error? (Pista: el inventario te dice qué copia es `10.0.1.12`.) ______________________
-
-**Paso 2 · ¿Desde cuándo y dónde? (5 minutos).**
-
-```bash
-bash scripts/registros.sh --martes "estado>=500"
-bash scripts/registros.sh --martes instancia=api-1 "estado>=500"
+```text
+api-2.log:{"hora": "2026-12-01T22:46:12.773+00:00", "nivel": "ERROR", ..., "instancia": "api-2", "evento": "error_inesperado", "request_id": "7f3a9c2e41d0", "tipo": "ReadOnlySqlTransaction", "detalle": "cannot execute INSERT in a read-only transaction"}
+api-2.log:{"hora": "2026-12-01T22:46:12.777+00:00", ..., "evento": "peticion", "metodo": "POST", "ruta": "/solicitudes", "estado": 500, ...}
+balanceador.log:{"hora": "2026-12-01T22:46:12+00:00", "servicio": "balanceador", "request_id": "7f3a9c2e41d0", ..., "estado": 500, ..., "copia": "10.0.1.12:8080", ...}
 ```
 
-¿A qué hora (UTC) fue el **primer** error? ¿Hay errores en `api-1`? ______________________
+(Recortamos las líneas con `...` para que quepan; en tu pantalla salen completas.)
 
-**Paso 3 · ¿Es el respaldo? (5 minutos).** Busca en `base-datos-principal.log` cuándo empezó el respaldo (`pg_dump`). **Cuidado con la hora:** el inventario dice en qué zona horaria escribe cada pieza. Pásala a UTC. ______________________
+- [ ] ¿Qué copia la atendió? El balanceador dice `10.0.1.12`: búscala en `inventario.txt`. ______
+- [ ] ¿Qué dice el error, en palabras tuyas? (*read-only transaction* = «transacción de solo lectura») ______________________
 
-Ahora responde con evidencia:
+**Paso 2 · ¿Desde cuándo y dónde? (5 minutos).** No basta con ver errores: hay que encontrar el **primero**, el **último** y **dónde** no hay.
+
+```bash
+bash scripts/registros.sh --martes instancia=api-2 "estado>=500" --primeras 3     # los 3 primeros errores
+bash scripts/registros.sh --martes instancia=api-2 "estado>=500" --ultimas 3      # los 3 últimos
+bash scripts/registros.sh --martes instancia=api-1 "estado>=500"                  # ¿y en api-1?
+bash scripts/registros.sh --martes evento=api_iniciada                            # ¿quién se reinició y cuándo?
+```
+
+Sin Docker, el mismo filtro con `grep`: `grep '"estado": 500' ejercicios/incidente-del-martes/api-2.log | head -3`.
+
+```text
+  hora (UTC)   quién        evento                 estado  tiempo     detalle
+  22:40:42.268 api-2        peticion               500     18.7 ms    ruta=/solicitudes
+  22:44:26.580 api-2        peticion               500     28.9 ms    ruta=/solicitudes
+  22:45:24.751 api-2        peticion               500     10.5 ms    ruta=/solicitudes
+  … 23 líneas más recientes no se muestran (total: 26; usa --primeras N o --ultimas N)
+```
+
+- [ ] Primer error (UTC): ______ · Último error (UTC): ______ · Errores en `api-1`: ______
+- [ ] `api_iniciada` aparece en `api-2` dos veces esa tarde. ¿A qué horas, y qué pasó cerca de cada una? ______________________
+
+**Paso 3 · ¿Es el respaldo? (5 minutos).** Busca en `base-datos-principal.log` cuándo empezó y cuándo terminó el respaldo (`pg_dump`, usuario `respaldos`; `disconnection` es cuando terminó):
+
+```bash
+grep -E 'respaldos|pg_dump' ejercicios/incidente-del-martes/base-datos-principal.log
+```
+
+**Cuidado con la hora.** El inventario dice que la base de datos escribe en hora de Colombia (UTC-5) y todo lo demás en UTC. Para comparar, pásalo todo a UTC sumando 5 horas:
+
+| La base de datos dice | En UTC |
+| --- | --- |
+| `17:45:00 -05` | `22:45:00` |
+| `17:57:42 -05` | ______ |
+
+Ahora respondan con evidencia (cada respuesta, con la hora y el archivo):
 
 - ¿El primer error fue antes o después del respaldo? ______
-- Si el respaldo fuera la causa, ¿fallarían las dos copias o solo una? ¿Qué muestran los registros? ______
+- Si el respaldo fuera la causa, la base de datos es la misma para las dos copias: ¿fallarían las dos o solo una? ¿Qué muestran los registros? ______
 - ¿Siguieron los errores cuando terminó el respaldo? ______
 
-**Paso 4 · La línea de tiempo (5 minutos).** Completa en grupo:
+**Paso 4 · La línea de tiempo y el resumen (4 minutos).** Completen en grupo, todo en UTC:
 
 | Hora (UTC) | Qué pasó | Dónde lo viste |
 | --- | --- | --- |
+| | api-2 se reinicia (primera vez esa tarde) | |
 | | Primer error en radicar | |
 | | Empieza el respaldo | |
-| | Suena la alerta | |
+| | Suena la alerta | `chat-del-equipo.txt` (está en hora de Colombia) |
 | | api-1 se reinicia | |
 | | Termina el respaldo | |
-| | Juan devuelve api-2 a la base principal | |
 | | Último error | |
+| | api-2 se reinicia (segunda vez) y Juan dice que lo devolvió | |
 
-Y el resumen: **síntoma** → **evidencia** → **hipótesis** (y la descartada) → **decisión**.
+Y el resumen, una línea cada uno:
+
+| | |
+| --- | --- |
+| **Síntoma** | |
+| **Evidencia** | |
+| **Hipótesis** | |
+| **Hipótesis descartada** (y qué la descartó) | |
+| **Decisión** | |
+| **Lo que no pudimos ver** | |
 
 **Para entender · tres trampas del martes.**
 
@@ -477,7 +630,7 @@ Y el resumen: **síntoma** → **evidencia** → **hipótesis** (y la descartada
 2. **El reloj.** La base de datos escribe en hora de Colombia y las demás piezas en UTC. Si no conviertes, las horas parecen decir otra cosa. Cuando los relojes o los identificadores no permiten correlacionar, **se anota esa limitación** antes de contar una historia.
 3. **Lo que no se ve.** La réplica no envía registros y el reinicio de `api-1` no dejó ninguna línea que diga por qué. No hay evidencia de que tenga que ver… ni de que no. Eso también va en el informe: *«lo que no pudimos ver»*.
 
-**Piensa como arquitecto.** El cambio de Juan no estaba en el registro de cambios ni en ningún archivo. ¿Qué de lo que viste en las Clases 4 y 5 (pipeline, infraestructura como código) habría hecho visible ese cambio? ¿Qué le responderías a Luis sobre subir el umbral a 50 %? ______________________
+**Piensa como arquitecto.** El cambio de Juan no estaba en el registro de cambios ni en ningún archivo. ¿Qué de lo que viste en las Clases 4 y 5 (pipeline, infraestructura como código) habría hecho visible ese cambio? ¿Qué le responderías a Luis sobre subir el umbral a 50 %? (Pista: cuenta qué porcentaje de las radicaciones falló entre el primer y el último error.) ______________________
 
 ## Ejercicio 6 · Una alerta que sirva
 
@@ -485,14 +638,16 @@ Y el resumen: **síntoma** → **evidencia** → **hipótesis** (y la descartada
 
 **Qué vas a aprender:** a reconocer una alerta que hace ruido, una que llega tarde y una que nunca va a sonar.
 
-Abre `ejercicios/alertas/alertas-ruidosas.yml`. Son cuatro alertas escritas con buena intención. Para cada una:
+Abre `ejercicios/alertas/alertas-ruidosas.yml`. Son cuatro alertas escritas con buena intención. La primera va resuelta como ejemplo; hagan las otras tres:
 
 | Alerta | ¿Habla del usuario o de una causa? | ¿Cuándo suena sin razón? | ¿Cuándo calla cuando debería sonar? | Tu versión (en palabras) |
 | --- | --- | --- | --- | --- |
-| `CualquierError500` | | | | |
+| `CualquierError500` | Del usuario, pero de **uno** solo | Con un único error entre miles de peticiones, a las 3 a. m. | Cuando falla con `502` o `503`: solo mira el `500` exacto | «Más del 5 % de las peticiones con 5xx durante 5 minutos», página, con RB-01 |
 | `CpuAlta` | | | | |
 | `RadicarLentaPromedio` | | | | |
 | `RadicarConErrores` (50 %) | | | | |
+
+**Pistas.** Para `CpuAlta`: ¿la CPU alta siempre hace lenta la API? Para `RadicarLentaPromedio`: vuelve a la lámina del promedio y el p95 (90 ciudadanos a 0,1 s, 10 a 5 s), y cuenta cuántos minutos espera antes de sonar. Para el 50 %: ¿habría sonado el martes?
 
 **La lista de la alerta que sirve:**
 
@@ -502,45 +657,132 @@ Abre `ejercicios/alertas/alertas-ruidosas.yml`. Son cuatro alertas escritas con 
 - [ ] Dice qué tan **urgente** es: página (ahora) o ticket (en horario laboral).
 - [ ] Trae su **runbook**. Si nadie sabe qué hacer cuando suena, no es una alerta: es un susto.
 
-Cuando terminen, comparen con `ejercicios/alertas/alertas-mejoradas.yml`: es **una** respuesta posible, no la única.
+Cuando terminen, comparen con `ejercicios/alertas/alertas-mejoradas.yml`: es **una** respuesta posible, no la única. Fíjense en la alerta nueva que agrega (`NadieRadica`) y en por qué la necesita.
 
 **Para entender · el ruido cuesta.** Un equipo que recibe 30 alertas al día deja de leerlas: es la **fatiga de alertas**. Cuando llega la importante, se pierde entre las demás. Por eso, si una alerta suena demasiado, la pregunta no es «¿cómo la callo?» sino «¿por qué falla tanto?» o «¿de verdad hay que despertar a alguien por esto?».
 
 ## Ejercicio 7 · Tu proyecto: una señal, una alerta, un runbook
 
-*Individual o en equipo · 30 minutos.*
+*Individual o en equipo · 30 minutos.* Es la evidencia de la clase.
 
 **Qué vas a aprender:** a hacer observable tu proyecto con lo mínimo que sirve, y a comprobar que otra persona puede responder a una falla con tu runbook.
 
-Copia `plantillas/observacion.md` como `docs/observacion-clase-08.md` en tu proyecto. Sigue estos pasos:
+**Antes de empezar, mira cómo se ve una evidencia bien hecha:** `plantillas/ejemplo-resuelto-patitas.md`, la misma clínica veterinaria inventada de la Clase 7. Fíjate en cuatro cosas: la señal sale del criterio de aceptación, la alerta responde las cuatro preguntas y dice si está aplicada, el runbook lo siguió **otra persona** y se corrigió donde se trabó, y los límites dicen qué **no** se ve.
 
-**Paso 1 · La señal de tu criterio de aceptación (parte 1).** Vuelve a tu criterio de la Clase 2 (por ejemplo, «un pedido se registra en menos de 2 segundos»). ¿Qué señal te dice si se cumple? Puede ser el código y el tiempo de una ruta, o un evento de negocio (`pedido_creado`).
+**Paso 1 · Copia la plantilla** `plantillas/observacion.md` → en tu proyecto, `docs/observacion-clase-08.md`.
 
-**Paso 2 · Que tu proyecto deje rastro (parte 2).** Hay dos niveles; con el primero basta.
+**Paso 2 · La señal de tu criterio (parte 1).** Vuelve a tu criterio de aceptación de la Clase 2 (por ejemplo, «un pedido se registra en menos de 2 segundos»). Escribe qué señal te dice si se cumple: casi siempre es **el código y el tiempo de una ruta** (`POST /pedidos`), que el borde ya anota. Si tu criterio habla de algo del negocio («el pedido no se pierde»), la señal es un **evento** que tu aplicación escribe (nivel 2, paso 3).
 
-- **Nivel 1, sin tocar tu código.** Pon tu proyecto detrás de un borde que escribe una línea JSON por petición, con su `request_id`:
+**Paso 3 · Que tu proyecto deje rastro (parte 2).**
 
-  ```bash
-  cd clases/clase-08/proyectos
-  cp mi-proyecto.plantilla.yaml mi-proyecto.yaml    # cambia las dos líneas marcadas con ←
-  docker compose -f mi-proyecto.yaml up -d --build
-  curl -i -H "X-Request-ID: mi-prueba-1" http://localhost:8080/
-  docker compose -f mi-proyecto.yaml logs borde | grep mi-prueba-1
-  ```
+- **Si usas un proyecto de práctica**, ya está hecho. Desde `clases/clase-08`:
 
-  Los tres proyectos de práctica ya tienen el suyo: `mercado-raices.yaml`, `bici-barrio.yaml` y `biblioteca-barrio.yaml`.
+```bash
+docker compose -f proyectos/mercado-raices.yaml up -d --build      # o bici-barrio.yaml, o biblioteca-barrio.yaml
+curl -i -H "X-Request-ID: mi-prueba-1" http://localhost:8080/productos    # /estaciones en BiciBarrio, / en la biblioteca
+docker compose -f proyectos/mercado-raices.yaml logs borde | grep mi-prueba-1
+```
 
-- **Nivel 2, tu aplicación también escribe.** En `proyectos/nivel-2/` hay código para Flask (`registro_json.py`) y para Express (`registro-json.js`). Son tres líneas en tu aplicación; las instrucciones están al inicio de cada archivo. Agrega un evento de negocio (sin datos personales).
+- **Si tienes proyecto propio**, sigue estos pasos (nivel 1: sin tocar tu código):
 
-**Paso 3 · Tu alerta (parte 3).** Escríbela respondiendo las cuatro preguntas. Puede quedar como **diseño** (en palabras, o con la misma forma de `alertas.yml`): eso es válido si lo declaras. Si la configuras y la ves sonar, márcala como **aplicada**.
+1. **Copia dos archivos** a la carpeta de tu proyecto, al lado de tu `Dockerfile`: `clases/clase-08/proyectos/mi-proyecto.plantilla.yaml` → `compose.observacion.yaml`, y `clases/clase-08/proyectos/borde/default.conf.template` → una carpeta nueva `borde/`.
+2. **El puerto.** En `BACKEND` escribe `http://app:` y el puerto en que escucha tu aplicación **dentro** del contenedor: 8080 si es Python como Villa Nube, 3000 si es Node, 80 si es nginx con un sitio estático. Si no sabes cuál es, mira la línea `EXPOSE` de tu `Dockerfile`.
+3. **La carpeta.** En `build` deja `.` si el `Dockerfile` está en la misma carpeta que `compose.observacion.yaml`.
+4. **¿Necesita variables o base de datos?** Agrégalas en `app` (con `environment:` o un `.env` que no subes a Git). Si tu proyecto ya tiene un `compose.redes.yaml` de la Clase 7, puedes copiar de ahí el servicio de la base de datos y su red.
+5. **Revisa que esté bien escrito:** `docker compose -f compose.observacion.yaml config -q`. Si no sale nada, está bien. Si sale un error, dice la línea.
+6. **Enciende y sigue una petición:**
 
-**Paso 4 · La falla controlada y el runbook (parte 4).** Escribe un runbook corto con `plantillas/plantilla-runbook.md`. Provoca una falla acotada en tu proyecto (por ejemplo, `docker compose -f mi-proyecto.yaml stop app` o una variable de entorno mal escrita). **Otra persona** sigue tu runbook sin tu ayuda. Anota en qué paso se trabó y corrígelo.
+```bash
+docker compose -f compose.observacion.yaml up -d --build
+curl -i -H "X-Request-ID: mi-prueba-1" http://localhost:8080/
+docker compose -f compose.observacion.yaml logs borde | grep mi-prueba-1
+```
 
-**Paso 5 · Los límites (parte 5).** ¿Qué parte de tu proyecto **no** observas hoy? Escríbelo: una dependencia sin registros, una base de datos de la que no sabes nada. Que algo no haya avisado no quiere decir que esté bien.
+Esto es lo que debes ver (aquí, con una copia de Mercado Raíces):
 
-**Paso 6 · Sube a GitHub** tu `docs/observacion-clase-08.md`, tu runbook y tu archivo de Compose.
+```text
+$ docker compose -f compose.observacion.yaml config -q
+(nada: está bien escrito)
 
-> **Sin Docker:** `ejercicios/salidas/19-proyectos.txt` muestra los tres proyectos de práctica detrás del borde. Tu señal, tu alerta y tu runbook se hacen igual; la falla controlada, márcala como «diseño».
+$ curl -i -H "X-Request-ID: mi-prueba-1" http://localhost:8080/productos   (cabeceras)
+HTTP/1.1 200 OK
+X-Request-ID: mi-prueba-1
+
+$ docker compose -f compose.observacion.yaml logs borde | grep mi-prueba-1
+{"hora":"2026-12-08T19:37:15+00:00","servicio":"borde","request_id":"mi-prueba-1","metodo":"GET","ruta":"/productos","estado":200,"duracion_s":0.003,"app_s":"0.003"}
+```
+
+| Si pasa esto | Revisa |
+| --- | --- |
+| `502 Bad Gateway` o `504 Gateway Timeout` | El borde no llega a tu app: el puerto de `BACKEND` (paso 2) o tu app no arrancó. `docker compose -f compose.observacion.yaml logs app` dice por qué |
+| `404` | La ruta no existe en tu app: prueba con una que sí (la de tu criterio) |
+| `grep` no muestra nada | Escribe bien el identificador, o mira todo: `docker compose -f compose.observacion.yaml logs borde` |
+| `port is already allocated` | Otro laboratorio usa el 8080: `docker ps` y apágalo |
+| `open ./borde/default.conf.template: no such file` | Te faltó copiar la carpeta `borde/` (paso 1) |
+
+- **Nivel 2 (opcional), tu aplicación también escribe.** En `proyectos/nivel-2/` hay código para Flask (`registro_json.py`) y para Express (`registro-json.js`). Son tres líneas en tu aplicación; las instrucciones están al inicio de cada archivo. Agrega **un** evento de negocio (por ejemplo `pedido_creado`), sin datos personales.
+
+Copia en la parte 2 de tu evidencia las líneas de **una** petición seguida por su identificador.
+
+**Paso 4 · Tu alerta, aplicada con el vigía (parte 3).** Escribe tu alerta respondiendo las cuatro preguntas. Para que no quede solo en papel, `scripts/vigia.sh` la aplica sobre las líneas JSON de tu borde: revisa el último minuto y dice «En calma» o «ALERTA».
+
+```bash
+cd clases/clase-08
+bash scripts/visitas.sh http://localhost:8080/productos 30                 # tráfico de prueba a tu ruta
+bash scripts/vigia.sh proyectos/mercado-raices.yaml --ruta /productos      # tu archivo y tu ruta
+```
+
+Para tu proyecto propio, el archivo es la ruta a tu `compose.observacion.yaml` (por ejemplo `../../../mi-proyecto/compose.observacion.yaml`). Ajusta los límites a tu criterio: `--max-errores 5 --max-p95-ms 2000 --minutos 5`.
+
+**Paso 5 · La falla controlada (parte 4).** Apaga tu aplicación con el tráfico corriendo y vuelve a preguntarle al vigía:
+
+```bash
+docker compose -f proyectos/mercado-raices.yaml stop app
+bash scripts/visitas.sh http://localhost:8080/productos 30
+bash scripts/vigia.sh proyectos/mercado-raices.yaml --ruta /productos
+```
+
+```text
+$ bash scripts/visitas.sh http://localhost:8080/productos 30
+Visitas a http://localhost:8080/productos terminadas. Códigos: 200×95
+
+$ bash scripts/vigia.sh proyectos/mercado-raices.yaml --ruta /productos
+19:36:43 · vigía de mercado-raices.yaml
+  Último 1 min · /productos · peticiones: 95
+  errores 5xx: 0 (0 %, límite 5 %) · p95: 1 ms (límite 1000 ms)
+  códigos: 200×95
+  En calma.
+
+$ docker compose -f proyectos/mercado-raices.yaml stop app      # la falla controlada
+ Container mercado-raices-c8-app-1 Stopped 
+
+$ bash scripts/visitas.sh http://localhost:8080/productos 30
+Visitas a http://localhost:8080/productos terminadas. Códigos: 504×9
+
+$ bash scripts/vigia.sh proyectos/mercado-raices.yaml --ruta /productos
+19:37:13 · vigía de mercado-raices.yaml
+  Último 1 min · /productos · peticiones: 102
+  errores 5xx: 9 (9 %, límite 5 %) · p95: 3003 ms (límite 1000 ms)
+  códigos: 200×93  504×9
+  ALERTA · 9 % de errores 5xx y p95 de 3003 ms. Sigue tu runbook.
+
+$ docker compose -f proyectos/mercado-raices.yaml ps -a app
+SERVICE   STATUS
+app       Exited (0) 30 seconds ago
+```
+
+- [ ] Viste «En calma» con la app sana y «ALERTA» con la app apagada. Si es así, escribe en tu evidencia que la alerta está **aplicada**.
+- [ ] Fíjate en la línea de `códigos`: con la app apagada, el borde responde `504`. ¿Qué diría el vigía si el apagado fuera el **borde**? (Pruébalo: `stop borde`.)
+
+**Para entender · lo que dice la salida.** El borde esperó 3 segundos a la app y, como no contestó, respondió **504** (*Gateway Timeout*: «esperé y nadie respondió»). Si la app estuviera encendida pero rechazara la conexión, sería **502** (*Bad Gateway*: «respondió mal o se negó»). Por eso solo hubo 9 visitas en 30 segundos (cada una esperó 3 s) y por eso también sube el p95 a 3 000 ms: una app caída se ve como errores **y** como lentitud. El porcentaje (9 %) parece bajo porque el último minuto todavía incluye las 93 visitas buenas de antes; si esperas otro minuto, sube.
+
+**Paso 6 · El runbook, seguido por otra persona (parte 4).** Escribe un runbook corto con `plantillas/plantilla-runbook.md`: cómo confirmar, dónde mirar (con el comando exacto), la acción segura (`docker compose -f … up -d`) y cómo verificar (el vigía otra vez). Provoca la falla de nuevo y pídele a **otra persona** de tu sala que siga tu runbook **sin tu ayuda**. Anota en qué paso se trabó y corrígelo.
+
+**Paso 7 · Los límites (parte 5).** ¿Qué parte de tu proyecto **no** observas hoy? Una dependencia sin registros, una base de datos de la que no sabes nada, lo que pasa si el propio borde se cae. Que algo no haya avisado no quiere decir que esté bien.
+
+**Paso 8 · Sube a GitHub** tu `docs/observacion-clase-08.md`, tu runbook, tu `compose.observacion.yaml` y la carpeta `borde/`. Apaga: `docker compose -f … down`.
+
+> **Sin Docker:** `ejercicios/salidas/21-proyectos.txt` muestra los tres proyectos de práctica detrás del borde y `22-vigia-proyecto.txt`, el vigía en calma y en alerta. Tu señal, tu alerta y tu runbook se hacen igual; la alerta y la falla controlada, márcalas como «diseño».
 
 ## Ejercicio 8 · Mesa del arquitecto
 
@@ -637,6 +879,8 @@ up{job="api"}
 | `seguir-peticion.sh` no muestra la línea del balanceador | Espera un segundo y vuelve a correrla con el identificador: `bash scripts/seguir-peticion.sh prueba-…` |
 | `trafico.sh &` sigue escribiendo en la terminal | Es normal: termina solo. Para detenerlo antes: `kill %1` |
 | En Git Bash: `the input device is not a TTY` | Agrega `-T` después de `exec`, o usa `winpty docker compose exec …` |
+| El vigía dice `Muy pocas peticiones para decidir` | Corre `visitas.sh` a tu ruta antes de preguntarle, o usa `--minutos 5` |
+| El vigía dice `No encuentro …yaml` | Escribe la ruta al archivo de Compose desde `clases/clase-08` (por ejemplo `proyectos/bici-barrio.yaml`) |
 | Todo va muy lento | Cierra minikube y los otros laboratorios. Con trazas, el laboratorio necesita cerca de 2 GB más de memoria |
 
 **Retos opcionales, si terminas antes**
@@ -679,6 +923,18 @@ trace_id: fe7fab71008d8bd65a5e66218c61053b
 - **Lo mismo en AWS.** `aws-opcional/` tiene el grupo de registros, los filtros de métrica, las tres alarmas (una con detección de anomalías) y el tema de SNS en Terraform. Sin cuenta: `bash sin-cuenta/plan-sin-cuenta.sh tu-usuario`. ¿Por qué la alarma de anomalías usa `treat_missing_data = "breaching"` y las otras no?
 - **Más a fondo.** `docs/guia-observabilidad.md`: los tres pilares, los cuatro números dorados, SLI y SLO, OpenTelemetry por dentro, costos y retención, y su equivalente en AWS, Azure y Google Cloud.
 - Ayuda a otra persona de tu sala: explicar es la mejor forma de aprender.
+
+**Respuestas del ejercicio 3** (después de hacerlo, no antes)
+
+| # | Señal | Por qué |
+| --- | --- | --- |
+| 1 | Registros | Es **una** petición: `bash scripts/seguir-peticion.sh 7f3a9c2e41d0` |
+| 2 | Métricas | Es un conteo: Prometheus lo calcula para cualquier hora sin guardar cada petición |
+| 3 | Métricas por copia | `bash scripts/metricas.sh` lo dice en una tabla |
+| 4 | Trazas | Muestran cada paso con su tiempo. Sin trazas, el `guardar_ms` del registro da una pista |
+| 5 | Métricas y registros | La gráfica de Prometheus muestra la curva; el registro, el primer error exacto (`--primeras 1`) |
+| 6 | Registros | El texto exacto está en el campo `detalle` |
+| 7 | Métricas | Es un número a lo largo del tiempo: pregúntaselo a Prometheus |
 
 **Respuestas de «Observabilidad en 10 minutos»**
 

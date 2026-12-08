@@ -1,0 +1,11 @@
+# Incidente lenta · bash scripts/registros.sh evento=solicitud_radicada
+# Ensayo real del laboratorio · 2026-12-08 19:29 UTC
+
+  19:28:54.527 api-1        solicitud_radicada                        id_solicitud=288c032d-851c-498d-8ed0-b2a799d84adc guardar_ms=10.8
+  19:28:54.870 api-1        solicitud_radicada                        id_solicitud=d11a7a71-cd90-465e-8522-c96424202a82 guardar_ms=10.9
+  19:28:55.213 api-1        solicitud_radicada                        id_solicitud=2383ffc1-e439-4c2c-bad5-1824d5e49473 guardar_ms=10.8
+  19:28:55.557 api-1        solicitud_radicada                        id_solicitud=60897718-c647-4ff6-85d3-3f504758055c guardar_ms=10.8
+  19:28:57.407 api-2        solicitud_radicada                        id_solicitud=38cc3493-4825-409f-9087-2d2a420ea4b3 guardar_ms=1512.0
+  19:28:59.252 api-2        solicitud_radicada                        id_solicitud=c5c9e7ea-b0ba-4c3c-92ef-9028c02b1946 guardar_ms=1512.8
+  19:29:01.099 api-2        solicitud_radicada                        id_solicitud=0348ca3b-3ee1-4b1b-bbf1-d78d5f20924f guardar_ms=1513.5
+  … 69 líneas más antiguas no se muestran

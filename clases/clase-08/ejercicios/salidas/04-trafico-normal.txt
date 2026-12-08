@@ -1,0 +1,6 @@
+# bash scripts/trafico.sh 45
+# Ensayo real del laboratorio · 2026-12-08 19:27 UTC
+
+Enviando peticiones a http://localhost:8080 durante 45 s (radicar, consultar y algunas con datos malos)…
+Tráfico terminado. Códigos recibidos: 200×130 201×130 400×26
+(200/201 = bien · 400 = el ciudadano se equivocó · 5xx = falló el sistema · 000 = no hubo respuesta)

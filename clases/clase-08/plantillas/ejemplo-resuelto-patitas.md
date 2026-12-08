@@ -38,7 +38,7 @@ Ninguna línea trae el nombre del dueño ni su teléfono: solo el id de la masco
 
 | | |
 | --- | --- |
-| Falla que provoqué y cómo | Apagué la API: `docker compose -f compose.observacion.yaml stop app`, con visitas corriendo. El borde respondió `502` |
+| Falla que provoqué y cómo | Apagué la API: `docker compose -f compose.observacion.yaml stop app`, con visitas corriendo. El borde respondió `504` (esperó 3 s y la API no contestó) |
 | Lo que dijo el vigía | `errores 5xx: 18 (60 %, límite 5 %)` → `ALERTA · 60 % de errores 5xx. Sigue tu runbook.` |
 | Quién siguió el runbook | Camila, de mi equipo, sin mi ayuda |
 | En qué paso necesitó ayuda | En el paso 2: el runbook decía «mira los registros de la API» pero no el comando. Tardó 4 minutos en encontrarlo |

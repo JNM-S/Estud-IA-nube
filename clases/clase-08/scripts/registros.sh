@@ -7,6 +7,7 @@
 #   bash scripts/registros.sh evento=peticion "duracion_ms>=1000"   # peticiones lentas
 #   bash scripts/registros.sh nivel=ERROR
 #   bash scripts/registros.sh --martes "estado>=500"   # en los registros del incidente del martes (ejercicio 5)
+#   bash scripts/registros.sh --martes "estado>=500" --primeras 3     # las 3 más antiguas: el PRIMER error
 source "$(dirname "$0")/comun.sh"
 if [ "${1:-}" = "--martes" ]; then
   shift

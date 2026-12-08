@@ -1,0 +1,19 @@
+# Lo que lee Prometheus: /metrics de api-1 (un pedazo)
+# Ensayo real del laboratorio · 2026-12-08 19:28 UTC
+
+# HELP villa_peticiones_total Peticiones atendidas por la API
+# TYPE villa_peticiones_total counter
+villa_peticiones_total{estado="200",metodo="GET",ruta="/salud"} 6.0
+villa_peticiones_total{estado="200",metodo="GET",ruta="/listo"} 2.0
+villa_peticiones_total{estado="200",metodo="GET",ruta="/solicitudes/<id_solicitud>"} 1.0
+villa_peticiones_total{estado="201",metodo="POST",ruta="/solicitudes"} 66.0
+villa_peticiones_total{estado="200",metodo="GET",ruta="/solicitudes"} 65.0
+villa_peticiones_total{estado="400",metodo="POST",ruta="/solicitudes"} 13.0
+villa_duracion_segundos_bucket{le="0.025",metodo="POST",ruta="/solicitudes"} 79.0
+villa_duracion_segundos_bucket{le="0.05",metodo="POST",ruta="/solicitudes"} 79.0
+villa_duracion_segundos_bucket{le="0.1",metodo="POST",ruta="/solicitudes"} 79.0
+villa_duracion_segundos_bucket{le="0.25",metodo="POST",ruta="/solicitudes"} 79.0
+villa_duracion_segundos_bucket{le="0.5",metodo="POST",ruta="/solicitudes"} 79.0
+villa_duracion_segundos_bucket{le="1.0",metodo="POST",ruta="/solicitudes"} 79.0
+villa_duracion_segundos_bucket{le="2.0",metodo="POST",ruta="/solicitudes"} 79.0
+villa_duracion_segundos_bucket{le="5.0",metodo="POST",ruta="/solicitudes"} 79.0

@@ -1,0 +1,8 @@
+# Incidente lenta · bash scripts/alertas.sh
+# Ensayo real del laboratorio · 2026-12-08 19:29 UTC
+
+  alerta             estado    severidad  desde (UTC)  resumen
+  RadicarConErrores  inactive  pagina                  Más del 5 % de las radicaciones fallan con error del servidor
+🔔RadicarLenta       firing    pagina     19:28:30     Radicar tarda más de 1 segundo (percentil 95)
+                     → runbook: runbooks/RB-01-radicar-falla-o-lenta.md
+  CopiaDeApiCaida    inactive  ticket                  La copia … no responde
