@@ -19,6 +19,7 @@ revisar() { # DESCRIPCIÓN CONDICIÓN
 }
 incidente() { # NOMBRE ALERTA SEGUNDOS_TRAFICO → provoca, genera tráfico y espera que la alerta suene
   bash "$S/provocar-incidente.sh" "$1" > /tmp/c8_inc_$1 2>&1
+  cp /tmp/c8_inc_$1 "$SALIDAS/00-provocar-$1.txt"
   bash "$S/trafico.sh" "$3" > /tmp/c8_traf_$1 2>&1 &
   TRAFICO=$!
   bash "$S/alertas.sh" --esperar "$2" firing 150 > /tmp/c8_espera_$1 2>&1
@@ -67,16 +68,23 @@ import re,sys; t=open('/tmp/c8_met_lenta').read()
 v={m[0]:int(m[1]) for m in re.findall(r'^  (api-[12]) .* (\d+) ms', t, re.M)}
 sys.exit(0 if v.get('api-2',0)>1000 and v.get('api-1',9999)<1000 else 1)\""
 wait $TRAFICO
-bash "$S/provocar-incidente.sh" ninguno > /dev/null 2>&1
+bash "$S/provocar-incidente.sh" ninguno 2>&1 | tee /tmp/c8_ninguno | guardar 12-lenta-arreglo.txt "Incidente lenta · bash scripts/provocar-incidente.sh ninguno"
+bash "$S/trafico.sh" 90 > /dev/null 2>&1 &
+TRAFICO=$!
+bash "$S/alertas.sh" --esperar RadicarLenta inactive 150 > /tmp/c8_rec_lenta 2>&1
+wait $TRAFICO
+cat /tmp/c8_rec_lenta
+revisar "con la copia arreglada, RadicarLenta se apaga sola" "grep -q 'llegó' /tmp/c8_rec_lenta"
+bash "$S/metricas.sh" 2>&1 | guardar 13-lenta-verificacion.txt "Incidente lenta · después del arreglo · bash scripts/metricas.sh"
 
 titulo "6 · Incidente «copia»"
 incidente copia CopiaDeApiCaida 70
 cat /tmp/c8_espera_copia
 revisar "CopiaDeApiCaida suena" "grep -q 'llegó' /tmp/c8_espera_copia"
-bash "$S/alertas.sh" 2>&1 | tee /tmp/c8_al_copia | guardar 12-copia-alertas.txt "Incidente copia · bash scripts/alertas.sh"
-bash "$S/metricas.sh" 2>&1 | guardar 13-copia-metricas.txt "Incidente copia · bash scripts/metricas.sh"
+bash "$S/alertas.sh" 2>&1 | tee /tmp/c8_al_copia | guardar 14-copia-alertas.txt "Incidente copia · bash scripts/alertas.sh"
+bash "$S/metricas.sh" 2>&1 | guardar 15-copia-metricas.txt "Incidente copia · bash scripts/metricas.sh"
 wait $TRAFICO
-cat /tmp/c8_traf_copia | guardar 14-copia-trafico.txt "Incidente copia · lo que vieron los ciudadanos (bash scripts/trafico.sh 70)"
+cat /tmp/c8_traf_copia | guardar 16-copia-trafico.txt "Incidente copia · lo que vieron los ciudadanos (bash scripts/trafico.sh 70)"
 revisar "con una copia caída, los ciudadanos no reciben errores 5xx" "! grep -qE ' 5[0-9][0-9]×' /tmp/c8_traf_copia"
 bash "$S/provocar-incidente.sh" ninguno > /dev/null 2>&1
 
@@ -84,9 +92,9 @@ titulo "7 · Incidente «base-datos»"
 incidente base-datos RadicarConErrores 70
 cat /tmp/c8_espera_base-datos
 revisar "RadicarConErrores suena" "grep -q 'llegó' /tmp/c8_espera_base-datos"
-bash "$S/alertas.sh" 2>&1 | guardar 15-bd-alertas.txt "Incidente base-datos · bash scripts/alertas.sh"
-bash "$S/metricas.sh" 2>&1 | guardar 16-bd-metricas.txt "Incidente base-datos · bash scripts/metricas.sh"
-bash "$S/registros.sh" nivel=ERROR 2>&1 | tail -6 | tee /tmp/c8_reg_bd | guardar 17-bd-registros.txt "Incidente base-datos · bash scripts/registros.sh nivel=ERROR"
+bash "$S/alertas.sh" 2>&1 | guardar 17-bd-alertas.txt "Incidente base-datos · bash scripts/alertas.sh"
+bash "$S/metricas.sh" 2>&1 | guardar 18-bd-metricas.txt "Incidente base-datos · bash scripts/metricas.sh"
+bash "$S/registros.sh" nivel=ERROR 2>&1 | tail -6 | tee /tmp/c8_reg_bd | guardar 19-bd-registros.txt "Incidente base-datos · bash scripts/registros.sh nivel=ERROR"
 revisar "el registro de error dice qué falló y trae el request_id" "grep -q 'error_inesperado' /tmp/c8_reg_bd"
 wait $TRAFICO
 
@@ -99,7 +107,7 @@ bash "$S/alertas.sh" --esperar RadicarConErrores inactive 150 > /tmp/c8_rec 2>&1
 wait $TRAFICO
 cat /tmp/c8_rec
 revisar "con tráfico sano, la alerta de errores se apaga sola" "grep -q 'llegó' /tmp/c8_rec"
-bash "$S/alertas.sh" 2>&1 | guardar 18-recuperacion-alertas.txt "Después de recuperar · bash scripts/alertas.sh"
+bash "$S/alertas.sh" 2>&1 | guardar 20-recuperacion-alertas.txt "Después de recuperar · bash scripts/alertas.sh"
 URL="$URL" bash "$CLASE/villa-nube/scripts/verificar.sh" > /tmp/c8_verif2 2>&1
 revisar "las pruebas de aceptación pasan otra vez" "! grep -q '✘' /tmp/c8_verif2"
 
@@ -115,7 +123,41 @@ for p in mercado-raices bici-barrio biblioteca-barrio; do
   cat /tmp/c8_salida_$p
   docker compose -f "$p.yaml" down -v >/dev/null 2>&1
 done
-cat /tmp/c8_salida_* | guardar 19-proyectos.txt "Los proyectos de práctica detrás de un borde que escribe JSON"
+cat /tmp/c8_salida_* | guardar 21-proyectos.txt "Los proyectos de práctica detrás de un borde que escribe JSON"
+
+titulo "10 · El vigía: una alerta aplicada para un proyecto"
+cd "$CLASE"
+docker compose -f proyectos/mercado-raices.yaml up -d --build --wait --quiet-pull > /dev/null 2>&1
+{ echo '$ bash scripts/visitas.sh http://localhost:8080/productos 30'; bash scripts/visitas.sh http://localhost:8080/productos 30
+  echo; echo '$ bash scripts/vigia.sh proyectos/mercado-raices.yaml --ruta /productos'; bash scripts/vigia.sh proyectos/mercado-raices.yaml --ruta /productos
+  echo; echo '$ docker compose -f proyectos/mercado-raices.yaml stop app      # la falla controlada'; docker compose -f proyectos/mercado-raices.yaml stop app 2>&1 | tail -1
+  echo; echo '$ bash scripts/visitas.sh http://localhost:8080/productos 30'; bash scripts/visitas.sh http://localhost:8080/productos 30
+  echo; echo '$ bash scripts/vigia.sh proyectos/mercado-raices.yaml --ruta /productos'; bash scripts/vigia.sh proyectos/mercado-raices.yaml --ruta /productos
+  echo; echo '$ docker compose -f proyectos/mercado-raices.yaml ps -a app'; docker compose -f proyectos/mercado-raices.yaml ps -a app --format 'table {{.Service}}\t{{.Status}}'
+} > /tmp/c8_vigia 2>&1
+cat /tmp/c8_vigia | guardar 22-vigia-proyecto.txt "El vigía con Mercado Raíces: normal y con la app apagada"
+cat /tmp/c8_vigia
+revisar "el vigía dice «En calma» con la app sana" "grep -q 'En calma' /tmp/c8_vigia"
+revisar "el vigía dice ALERTA con la app apagada" "grep -q 'ALERTA' /tmp/c8_vigia"
+docker compose -f proyectos/mercado-raices.yaml down -v > /dev/null 2>&1
+
+titulo "11 · La plantilla para un proyecto propio"
+P=$(mktemp -d)
+cp -r "$CLASE/../../proyectos/mercado-raices/." "$P/"
+mkdir -p "$P/borde" && cp proyectos/borde/default.conf.template "$P/borde/"
+cp proyectos/mi-proyecto.plantilla.yaml "$P/compose.observacion.yaml"
+( cd "$P"
+  { echo '$ docker compose -f compose.observacion.yaml config -q'; docker compose -f compose.observacion.yaml config -q && echo "(nada: está bien escrito)"
+    docker compose -f compose.observacion.yaml up -d --build --wait --quiet-pull > /dev/null 2>&1
+    echo; echo '$ curl -i -H "X-Request-ID: mi-prueba-1" http://localhost:8080/productos   (cabeceras)'
+    curl -s -D - -o /dev/null -H "X-Request-ID: mi-prueba-1" http://localhost:8080/productos | tr -d '\r' | grep -iE '^HTTP|^x-request-id'
+    echo; echo '$ docker compose -f compose.observacion.yaml logs borde | grep mi-prueba-1'
+    docker compose -f compose.observacion.yaml logs --no-log-prefix borde | grep mi-prueba-1
+    docker compose -f compose.observacion.yaml down -v > /dev/null 2>&1; } > /tmp/c8_propio 2>&1 )
+cat /tmp/c8_propio | guardar 23-proyecto-propio.txt "La plantilla del proyecto propio, probada con una copia de Mercado Raíces"
+cat /tmp/c8_propio
+revisar "la plantilla del proyecto propio funciona" "grep -q '\"request_id\":\"mi-prueba-1\"' /tmp/c8_propio"
+rm -rf "$P"
 
 echo
 if [ "$errores" -eq 0 ]; then echo "ENSAYO COMPLETO: todo se comportó como dice la guía."; else echo "ENSAYO CON $errores PROBLEMA(S)."; exit 1; fi

@@ -4,12 +4,21 @@ Filtros (todos deben cumplirse):
   campo=valor    igual            ej. instancia=api-2   request_id=abc123   evento=peticion
   campo>=numero  mayor o igual    ej. estado>=500       duracion_ms>=1000
   texto          aparece en la línea, en cualquier campo
+Y para elegir cuáles mostrar (por defecto, las 40 más recientes):
+  --primeras N   las N más antiguas (sirve para encontrar el PRIMER error)
+  --ultimas N    las N más recientes
 """
 import json
 import re
 import sys
 
-filtros = sys.argv[1:]
+filtros, cuantas, desde_inicio = [], 40, False
+argumentos = iter(sys.argv[1:])
+for a in argumentos:
+    if a in ("--primeras", "--ultimas"):
+        cuantas, desde_inicio = int(next(argumentos, "40")), a == "--primeras"
+    else:
+        filtros.append(a)
 lineas = []
 for cruda in sys.stdin:
     cruda = cruda.strip()
@@ -62,16 +71,25 @@ def detalle(r):
     return " ".join(partes)
 
 # El balanceador escribe al TERMINAR la petición: va después de lo que escribió la API
-lineas.sort(key=lambda r: (str(r.get("hora", ""))[:19], 1 if r.get("servicio") == "balanceador" else 0))
+def orden(r):
+    hora = str(r.get("hora", ""))
+    seg, frac = hora[:19], hora[19:23] if hora[19:20] == "." else ".999"   # sin milisegundos: al final de su segundo
+    return (seg, frac, 1 if r.get("servicio") in ("balanceador", "borde") else 0)
+
+
+lineas.sort(key=orden)
 print(f'  {"hora (UTC)":<12} {"quién":<12} {"evento":<22} {"estado":<7} {"tiempo":<10} detalle')
-for r in lineas[-40:]:
+mostrar = lineas[:cuantas] if desde_inicio else lineas[-cuantas:]
+for r in mostrar:
     hora = str(r.get("hora", ""))[11:23].split("+")[0]
-    if r.get("servicio") == "balanceador":
+    if r.get("servicio") in ("balanceador", "borde"):
         evento = "peticion " + r.get("metodo", "")
     else:
         evento = r.get("evento", "")
     print(f'  {hora:<12} {quien(r):<12} {str(evento)[:22]:<22} {str(r.get("estado", "")):<7} {tiempo(r):<10} {detalle(r)[:110]}')
 if not lineas:
     print("  (ninguna línea cumple los filtros: " + " ".join(filtros) + ")")
-elif len(lineas) > 40:
-    print(f"  … {len(lineas) - 40} líneas más antiguas no se muestran")
+elif len(lineas) > cuantas:
+    sobran = len(lineas) - cuantas
+    print(f"  … {sobran} líneas más {'recientes' if desde_inicio else 'antiguas'} no se muestran"
+          f" (total: {len(lineas)}; usa --primeras N o --ultimas N)")

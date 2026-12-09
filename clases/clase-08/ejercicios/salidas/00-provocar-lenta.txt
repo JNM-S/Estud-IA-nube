@@ -1,0 +1,4 @@
+ Container villa-nube-obs-api-2-1 Starting 
+ Container villa-nube-obs-api-2-1 Started 
+Incidente «lenta» provocado. No te digo qué ni dónde: eso lo descubres con el runbook.
+Ahora genera tráfico (bash scripts/trafico.sh 90) y observa: bash scripts/alertas.sh y bash scripts/metricas.sh

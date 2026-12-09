@@ -127,4 +127,4 @@ jobs:
 
       - name: Mostrar las salidas en el registro
         if: always()
-        run: for f in ejercicios/salidas/2*.txt; do echo "<<<ARCHIVO $(basename "$f")"; cat "$f"; echo ">>>FIN"; done
+        run: for f in ejercicios/salidas/2[45]-*.txt; do echo "<<<ARCHIVO $(basename "$f")"; cat "$f"; echo ">>>FIN"; done

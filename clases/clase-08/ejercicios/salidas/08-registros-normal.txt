@@ -1,11 +1,11 @@
 # bash scripts/registros.sh evento=peticion  (últimas líneas)
-# Ensayo real del laboratorio · 2026-12-08 16:44 UTC
+# Ensayo real del laboratorio · 2026-12-08 19:28 UTC
 
-  16:44:26.898 api-2        peticion               400     0.1 ms     ruta=/solicitudes
-  16:44:27.232 api-1        peticion               201     15.4 ms    ruta=/solicitudes
-  16:44:27.591 api-1        peticion               201     15.6 ms    ruta=/solicitudes
-  16:44:27.949 api-1        peticion               201     15.5 ms    ruta=/solicitudes
-  16:44:27.255 api-2        peticion               200     14.7 ms    ruta=/solicitudes
-  16:44:27.613 api-2        peticion               200     14.8 ms    ruta=/solicitudes
-  16:44:27.971 api-2        peticion               200     14.5 ms    ruta=/solicitudes
-  … 234 líneas más antiguas no se muestran
+  19:28:04.163 api-1        peticion               201     11.3 ms    ruta=/solicitudes
+  19:28:04.179 api-2        peticion               200     10.2 ms    ruta=/solicitudes
+  19:28:04.505 api-1        peticion               201     11.2 ms    ruta=/solicitudes
+  19:28:04.522 api-2        peticion               200     10.4 ms    ruta=/solicitudes
+  19:28:04.848 api-1        peticion               201     11.3 ms    ruta=/solicitudes
+  19:28:04.864 api-2        peticion               200     10.2 ms    ruta=/solicitudes
+  19:28:04.870 api-1        peticion               400     0.1 ms     ruta=/solicitudes
+  … 250 líneas más antiguas no se muestran

@@ -1,8 +1,8 @@
 # bash scripts/metricas.sh  (día normal)
-# Ensayo real del laboratorio · 2026-12-08 16:44 UTC
+# Ensayo real del laboratorio · 2026-12-08 19:28 UTC
 
   Último minuto, solo rutas de solicitudes (las sondas de salud no cuentan)
   copia    ¿arriba?  peticiones/s  % errores 5xx  p95 radicar 
-  api-1    sí        2.30          0 %            24 ms       
-  api-2    sí        2.30          0 %            24 ms       
-  TOTAL              4.60          0 %            24 ms       
+  api-1    sí        2.64          0 %            24 ms       
+  api-2    sí        2.43          0 %            24 ms       
+  TOTAL              5.07          0 %            24 ms       

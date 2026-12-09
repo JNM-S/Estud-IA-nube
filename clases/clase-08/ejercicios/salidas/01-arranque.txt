@@ -1,5 +1,5 @@
 # docker compose up -d --build  y  docker compose ps
-# Ensayo real del laboratorio · 2026-12-08 16:43 UTC
+# Ensayo real del laboratorio · 2026-12-08 19:26 UTC
 
  Image postgres:16-alpine Pulling 
  Image prom/prometheus:v3.4.1 Pulling 
@@ -11,13 +11,13 @@
  Image villa-nube:clase-08 Building 
  Image villa-nube:clase-08 Built 
  Image villa-nube:clase-08 Built 
- Network villa-nube-obs_datos Created 
  Network villa-nube-obs_observacion Created 
  Network villa-nube-obs_aplicacion Created 
  Network villa-nube-obs_publica Created 
+ Network villa-nube-obs_datos Created 
  Volume villa-nube-obs_datos-tramites Created 
- Container villa-nube-obs-base-datos-1 Created 
  Container villa-nube-obs-prometheus-1 Created 
+ Container villa-nube-obs-base-datos-1 Created 
  Container villa-nube-obs-api-1-1 Created 
  Container villa-nube-obs-api-2-1 Created 
  Container villa-nube-obs-balanceador-1 Created 
@@ -31,10 +31,10 @@
  Container villa-nube-obs-api-2-1 Healthy 
  Container villa-nube-obs-balanceador-1 Started 
  Container villa-nube-obs-base-datos-1 Healthy 
- Container villa-nube-obs-prometheus-1 Healthy 
- Container villa-nube-obs-api-1-1 Healthy 
- Container villa-nube-obs-balanceador-1 Healthy 
  Container villa-nube-obs-api-2-1 Healthy 
+ Container villa-nube-obs-balanceador-1 Healthy 
+ Container villa-nube-obs-api-1-1 Healthy 
+ Container villa-nube-obs-prometheus-1 Healthy 
 
 SERVICE       STATUS                    PORTS
 api-1         Up 6 seconds (healthy)    8080/tcp

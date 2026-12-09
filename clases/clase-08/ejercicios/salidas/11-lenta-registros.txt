@@ -1,11 +1,11 @@
 # Incidente lenta · bash scripts/registros.sh evento=solicitud_radicada
-# Ensayo real del laboratorio · 2026-12-08 16:45 UTC
+# Ensayo real del laboratorio · 2026-12-08 19:29 UTC
 
-  16:45:32.912 api-1        solicitud_radicada                        id_solicitud=04cb31e6-64a4-41f9-b176-fffc9a7f7ff3 guardar_ms=15.9
-  16:45:33.272 api-1        solicitud_radicada                        id_solicitud=14a03e62-c614-4764-912e-c9e06a456ced guardar_ms=14.6
-  16:45:33.647 api-1        solicitud_radicada                        id_solicitud=6b6f80f1-24e4-46ff-8ee0-52cd639add9a guardar_ms=22.5
-  16:45:34.021 api-1        solicitud_radicada                        id_solicitud=63f51ad3-cfa4-4934-9d49-3c53e114ea75 guardar_ms=16.5
-  16:45:34.382 api-1        solicitud_radicada                        id_solicitud=c48f3e89-79b3-40cf-bcf2-aee168ccf8c9 guardar_ms=15.3
-  16:45:36.250 api-2        solicitud_radicada                        id_solicitud=00a234e3-4a87-4b31-9a2a-46e6efe2d249 guardar_ms=1517.1
-  16:45:38.121 api-2        solicitud_radicada                        id_solicitud=f37dbcd5-20bf-47cd-9c25-f2f8351d63b1 guardar_ms=1517.2
-  … 101 líneas más antiguas no se muestran
+  19:28:54.527 api-1        solicitud_radicada                        id_solicitud=288c032d-851c-498d-8ed0-b2a799d84adc guardar_ms=10.8
+  19:28:54.870 api-1        solicitud_radicada                        id_solicitud=d11a7a71-cd90-465e-8522-c96424202a82 guardar_ms=10.9
+  19:28:55.213 api-1        solicitud_radicada                        id_solicitud=2383ffc1-e439-4c2c-bad5-1824d5e49473 guardar_ms=10.8
+  19:28:55.557 api-1        solicitud_radicada                        id_solicitud=60897718-c647-4ff6-85d3-3f504758055c guardar_ms=10.8
+  19:28:57.407 api-2        solicitud_radicada                        id_solicitud=38cc3493-4825-409f-9087-2d2a420ea4b3 guardar_ms=1512.0
+  19:28:59.252 api-2        solicitud_radicada                        id_solicitud=c5c9e7ea-b0ba-4c3c-92ef-9028c02b1946 guardar_ms=1512.8
+  19:29:01.099 api-2        solicitud_radicada                        id_solicitud=0348ca3b-3ee1-4b1b-bbf1-d78d5f20924f guardar_ms=1513.5
+  … 69 líneas más antiguas no se muestran

@@ -1,21 +1,21 @@
 # Los proyectos de práctica detrás de un borde que escribe JSON
-# Ensayo real del laboratorio · 2026-12-08 16:51 UTC
+# Ensayo real del laboratorio · 2026-12-08 19:36 UTC
 
 $ curl -i -H 'X-Request-ID: prueba-biblioteca-barrio' http://localhost:8080/  (cabeceras)
 HTTP/1.1 200 OK
 X-Request-ID: prueba-biblioteca-barrio
 
 $ docker compose -f biblioteca-barrio.yaml logs borde | grep prueba-biblioteca-barrio
-{"hora":"2026-12-08T16:51:10+00:00","servicio":"borde","request_id":"prueba-biblioteca-barrio","metodo":"GET","ruta":"/","estado":200,"duracion_s":0.000,"app_s":"0.000"}
+{"hora":"2026-12-08T19:36:11+00:00","servicio":"borde","request_id":"prueba-biblioteca-barrio","metodo":"GET","ruta":"/","estado":200,"duracion_s":0.001,"app_s":"0.001"}
 $ curl -i -H 'X-Request-ID: prueba-bici-barrio' http://localhost:8080/estaciones  (cabeceras)
 HTTP/1.1 200 OK
 X-Request-ID: prueba-bici-barrio
 
 $ docker compose -f bici-barrio.yaml logs borde | grep prueba-bici-barrio
-{"hora":"2026-12-08T16:50:58+00:00","servicio":"borde","request_id":"prueba-bici-barrio","metodo":"GET","ruta":"/estaciones","estado":200,"duracion_s":0.007,"app_s":"0.006"}
+{"hora":"2026-12-08T19:36:00+00:00","servicio":"borde","request_id":"prueba-bici-barrio","metodo":"GET","ruta":"/estaciones","estado":200,"duracion_s":0.005,"app_s":"0.005"}
 $ curl -i -H 'X-Request-ID: prueba-mercado-raices' http://localhost:8080/productos  (cabeceras)
 HTTP/1.1 200 OK
 X-Request-ID: prueba-mercado-raices
 
 $ docker compose -f mercado-raices.yaml logs borde | grep prueba-mercado-raices
-{"hora":"2026-12-08T16:50:52+00:00","servicio":"borde","request_id":"prueba-mercado-raices","metodo":"GET","ruta":"/productos","estado":200,"duracion_s":0.003,"app_s":"0.004"}
+{"hora":"2026-12-08T19:35:55+00:00","servicio":"borde","request_id":"prueba-mercado-raices","metodo":"GET","ruta":"/productos","estado":200,"duracion_s":0.003,"app_s":"0.003"}

@@ -1,0 +1,29 @@
+# El vigía con Mercado Raíces: normal y con la app apagada
+# Ensayo real del laboratorio · 2026-12-08 19:37 UTC
+
+$ bash scripts/visitas.sh http://localhost:8080/productos 30
+Visitas a http://localhost:8080/productos terminadas. Códigos: 200×95
+
+$ bash scripts/vigia.sh proyectos/mercado-raices.yaml --ruta /productos
+19:36:43 · vigía de mercado-raices.yaml
+  Último 1 min · /productos · peticiones: 95
+  errores 5xx: 0 (0 %, límite 5 %) · p95: 1 ms (límite 1000 ms)
+  códigos: 200×95
+  En calma.
+
+$ docker compose -f proyectos/mercado-raices.yaml stop app      # la falla controlada
+ Container mercado-raices-c8-app-1 Stopped 
+
+$ bash scripts/visitas.sh http://localhost:8080/productos 30
+Visitas a http://localhost:8080/productos terminadas. Códigos: 504×9
+
+$ bash scripts/vigia.sh proyectos/mercado-raices.yaml --ruta /productos
+19:37:13 · vigía de mercado-raices.yaml
+  Último 1 min · /productos · peticiones: 102
+  errores 5xx: 9 (9 %, límite 5 %) · p95: 3003 ms (límite 1000 ms)
+  códigos: 200×93  504×9
+  ALERTA · 9 % de errores 5xx y p95 de 3003 ms. Sigue tu runbook.
+
+$ docker compose -f proyectos/mercado-raices.yaml ps -a app
+SERVICE   STATUS
+app       Exited (0) 30 seconds ago

@@ -1,0 +1,11 @@
+# bash scripts/ver-traza.sh  (incidente lenta, atendió api-2)
+# Ensayo real del laboratorio · 2026-12-08 19:27 UTC
+
+Radico una solicitud (request_id traza-192743-30085)…
+trace_id: ef498f4ea75d0f2e4acb1df6cc6b2c78
+  tramo                              copia     empieza      dura  0 ─────────────── 1524 ms
+  POST /solicitudes                  api-2       0.0ms  1523.8ms  ██████████████████████████████
+  validar_solicitud                  api-2       0.7ms     0.0ms  █
+  guardar_solicitud                  api-2       0.8ms  1522.4ms  █████████████████████████████
+  CREATE                             api-2      12.5ms     1.0ms  █
+  INSERT                             api-2    1521.4ms     1.1ms                               █

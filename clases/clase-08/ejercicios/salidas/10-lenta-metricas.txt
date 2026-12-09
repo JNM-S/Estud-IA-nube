@@ -1,8 +1,8 @@
 # Incidente lenta · bash scripts/metricas.sh
-# Ensayo real del laboratorio · 2026-12-08 16:45 UTC
+# Ensayo real del laboratorio · 2026-12-08 19:29 UTC
 
   Último minuto, solo rutas de solicitudes (las sondas de salud no cuentan)
   copia    ¿arriba?  peticiones/s  % errores 5xx  p95 radicar 
-  api-1    sí        1.49          0 %            24 ms       
-  api-2    sí        0.83          0 %            1940 ms     
-  TOTAL              2.32          0 %            1821 ms     
+  api-1    sí        0.87          0 %            24 ms       
+  api-2    sí        0.82          0 %            1940 ms     
+  TOTAL              1.69          0 %            1881 ms     

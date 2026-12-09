@@ -1,5 +1,5 @@
 # bash scripts/alertas.sh  (día normal)
-# Ensayo real del laboratorio · 2026-12-08 16:44 UTC
+# Ensayo real del laboratorio · 2026-12-08 19:28 UTC
 
   alerta             estado    severidad  desde (UTC)  resumen
   RadicarConErrores  inactive  pagina                  Más del 5 % de las radicaciones fallan con error del servidor

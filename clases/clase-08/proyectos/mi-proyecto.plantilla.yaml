@@ -1,10 +1,16 @@
 # Clase 8 · TU PROYECTO detrás de un borde que escribe registros JSON con request_id
-# Copia este archivo como mi-proyecto.yaml y cambia las dos líneas marcadas con ←.
-# Uso (desde clases/clase-08/proyectos):
-#   docker compose -f mi-proyecto.yaml up -d --build
-#   curl -i -H "X-Request-ID: mi-prueba-1" http://localhost:8080/
-#   docker compose -f mi-proyecto.yaml logs borde | grep mi-prueba-1
-#   docker compose -f mi-proyecto.yaml down
+#
+# Cómo usarlo (el paso a paso completo está en la guía, ejercicio 7):
+#   1. Copia ESTE archivo a la carpeta de tu proyecto, al lado de tu Dockerfile, con el nombre
+#      compose.observacion.yaml
+#   2. Copia también borde/default.conf.template a una carpeta borde/ dentro de tu proyecto
+#   3. Cambia las dos líneas marcadas con ←
+#   4. Desde la carpeta de tu proyecto:
+#        docker compose -f compose.observacion.yaml config -q        # si no dice nada, está bien escrito
+#        docker compose -f compose.observacion.yaml up -d --build
+#        curl -i -H "X-Request-ID: mi-prueba-1" http://localhost:8080/
+#        docker compose -f compose.observacion.yaml logs borde | grep mi-prueba-1
+#        docker compose -f compose.observacion.yaml down
 
 name: mi-proyecto-c8
 
@@ -12,17 +18,19 @@ services:
   borde:
     image: nginx:1.27-alpine
     environment:
-      BACKEND: http://app:8080          # ← el puerto en el que escucha TU aplicación
+      BACKEND: http://app:8080          # ← el puerto en el que escucha TU aplicación DENTRO del contenedor
     volumes:
       - ./borde/default.conf.template:/etc/nginx/templates/default.conf.template:ro
     ports:
-      - "8080:8080"
+      - "8080:8080"                     # la única puerta publicada (lección de la Clase 7)
     networks: [publica, aplicacion]
     depends_on: [app]
 
   app:
-    build: ../../../proyectos/mercado-raices   # ← la carpeta donde está TU Dockerfile
+    build: .                            # ← la carpeta donde está tu Dockerfile (casi siempre «.»)
     networks: [aplicacion]
+    # Si tu aplicación necesita variables (claves, conexión a base de datos), agrégalas aquí con
+    # environment: o con un archivo .env que NO subes a Git.
 
 networks:
   publica: {}

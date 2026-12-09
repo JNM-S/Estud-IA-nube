@@ -1,0 +1,9 @@
+# Incidente base-datos · bash scripts/registros.sh nivel=ERROR
+# Ensayo real del laboratorio · 2026-12-08 19:33 UTC
+
+  19:33:48.947 api-1        error_inesperado                          tipo=OperationalError detalle=failed to resolve host 'base-datos': [Errno -3] Temporary failure in name resolu
+  19:33:48.954 api-2        error_inesperado                          tipo=OperationalError detalle=failed to resolve host 'base-datos': [Errno -3] Temporary failure in name resolu
+  19:33:49.277 api-1        error_inesperado                          tipo=OperationalError detalle=failed to resolve host 'base-datos': [Errno -3] Temporary failure in name resolu
+  19:33:49.286 api-2        error_inesperado                          tipo=OperationalError detalle=failed to resolve host 'base-datos': [Errno -3] Temporary failure in name resolu
+  19:33:49.607 api-1        error_inesperado                          tipo=OperationalError detalle=failed to resolve host 'base-datos': [Errno -3] Temporary failure in name resolu
+  … 209 líneas más antiguas no se muestran

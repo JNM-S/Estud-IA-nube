@@ -1,5 +1,7 @@
 # Clase 8 · Cómo se observa mi proyecto
 
+> Antes de llenarla, mira el ejemplo resuelto: `clases/clase-08/plantillas/ejemplo-resuelto-patitas.md`.
+
 **Proyecto:** ________  **Autor(es):** ________  **Fecha y versión probada:** ________
 
 ## 1 · Mi criterio de aceptación (de la Clase 2) y la señal que lo vigila
@@ -27,6 +29,8 @@ Pega las líneas (sin datos personales):
 | ¿Qué hace quien la recibe? (runbook) | |
 
 ¿Está **aplicada** (configurada y probada) o es **diseño**? ________
+
+Si está aplicada con el vigía, el comando exacto: `bash scripts/vigia.sh ________ --ruta ____ --max-errores __ --max-p95-ms ____`
 
 ## 4 · La falla controlada y el runbook seguido por otra persona
 
