@@ -1,0 +1,11 @@
+Canal #villa-nube-operacion · martes 1 de diciembre (horas de Colombia, UTC-5)
+
+17:46  🔔 Alerta RadicarConErrores · firing · «Más del 5 % de las radicaciones fallan con error del servidor»
+17:48  Ana:    Ya la vi. Miré la base de datos: el respaldo nocturno arrancó a las 17:45 en punto.
+17:48  Ana:    Los errores empezaron justo ahí. ¡Es el respaldo! ¿Lo cancelamos?
+17:50  Luis:   Yo cancelaría el respaldo y subiría el umbral de la alerta a 50 % para que deje de sonar.
+17:53  Luis:   Además api-1 se reinició sola hace un momento, eso no ayuda.
+17:58  Ana:    El respaldo ya terminó (17:57) y la alerta sigue sonando 🤔
+18:01  Juan:   Ah… ¿será lo mío? Esta tarde moví api-2 a la réplica para quitarle carga a la principal.
+18:02  Juan:   Lo devolví. Ya debería estar bien.
+18:06  🔔 Alerta RadicarConErrores · resolved

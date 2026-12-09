@@ -1,0 +1,29 @@
+# Clase 8 · bici-barrio detrás de un borde que escribe registros JSON con request_id
+# Uso (desde clases/clase-08/proyectos):
+#   docker compose -f bici-barrio.yaml up -d --build
+#   curl -i -H "X-Request-ID: mi-prueba-1" http://localhost:8080/
+#   docker compose -f bici-barrio.yaml logs borde | grep mi-prueba-1
+#   docker compose -f bici-barrio.yaml down
+
+name: bici-barrio-c8
+
+services:
+  borde:
+    image: nginx:1.27-alpine
+    environment:
+      BACKEND: http://app:3000
+    volumes:
+      - ./borde/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+    ports:
+      - "8080:8080"
+    networks: [publica, aplicacion]
+    depends_on: [app]
+
+  app:
+    build: ../../../proyectos/bici-barrio
+    networks: [aplicacion]
+
+networks:
+  publica: {}
+  aplicacion:
+    internal: true

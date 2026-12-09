@@ -1,0 +1,10 @@
+# Incidente lenta · bash scripts/provocar-incidente.sh ninguno
+# Ensayo real del laboratorio · 2026-12-08 19:30 UTC
+
+ Container villa-nube-obs-api-1-1 Healthy 
+ Container villa-nube-obs-api-2-1 Healthy 
+ Container villa-nube-obs-api-1-1 Healthy 
+ Container villa-nube-obs-base-datos-1 Healthy 
+Sin incidentes: el laboratorio quedó como dice compose.yaml.
+Fíjate: el arreglo se hizo volviendo al archivo, no a mano dentro de un contenedor.
+Ahora genera tráfico (bash scripts/trafico.sh 90) y observa: bash scripts/alertas.sh y bash scripts/metricas.sh

@@ -1,0 +1,4 @@
+# Copia este archivo como terraform.tfvars y cambia tu usuario
+responsable = "tu-usuario-de-github"
+entorno     = "pruebas"
+# correo_alertas = "tu-correo@ejemplo.com"   # opcional: AWS te pedirá confirmar

@@ -1,0 +1,10 @@
+2026-12-01 17:30:12.415 -05 [61] LOG:  checkpoint starting: time
+2026-12-01 17:30:14.944 -05 [61] LOG:  checkpoint complete: wrote 38 buffers (0.2%); write=1.502 s, sync=0.004 s, total=1.521 s
+2026-12-01 17:45:00.431 -05 [4410] LOG:  connection received: host=10.0.3.20 port=51234
+2026-12-01 17:45:00.382 -05 [4410] LOG:  connection authorized: user=respaldos database=tramites application_name=pg_dump
+2026-12-01 17:45:01.518 -05 [4410] LOG:  statement: COPY public.solicitudes (id, ciudadano, tipo, fecha_documento, estado, radicada_en) TO stdout;
+2026-12-01 17:50:00.160 -05 [61] LOG:  checkpoint starting: time
+2026-12-01 17:50:02.101 -05 [61] LOG:  checkpoint complete: wrote 412 buffers (2.5%); write=1.811 s, sync=0.006 s, total=1.830 s
+2026-12-01 17:57:42.108 -05 [4410] LOG:  disconnection: session time: 0:12:42.208 user=respaldos database=tramites host=10.0.3.20 port=51234
+2026-12-01 18:00:00.537 -05 [61] LOG:  checkpoint starting: time
+2026-12-01 18:00:01.892 -05 [61] LOG:  checkpoint complete: wrote 51 buffers (0.3%); write=0.912 s, sync=0.003 s, total=0.925 s

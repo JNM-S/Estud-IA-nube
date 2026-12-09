@@ -1,0 +1,118 @@
+# Clase 8 · Villa Nube que se deja observar
+#
+#   tu computador ──► balanceador ──► api-1 / api-2 ──► base-datos
+#                         │               ▲
+#                         │               └── prometheus pregunta /metrics cada 5 s
+#                         └── escribe una línea JSON por petición (con su request_id)
+#
+# Las mismas zonas de la Clase 7 (publica, aplicacion, datos) y una nueva:
+#   observacion  donde vive Prometheus. Lo ves en http://localhost:9090, SOLO desde tu computador.
+#
+# Hoy no está el WAF de la Clase 7 para que el laboratorio sea más liviano. En un sistema real
+# seguiría ahí, delante del balanceador.
+#
+# Uso (desde clases/clase-08/laboratorio):
+#   docker compose up -d --build
+#   docker compose ps
+#   docker compose down          # apaga (los datos se conservan)
+#   docker compose down -v       # apaga y borra los datos
+# Con trazas (opcional, descarga ~1 GB):
+#   docker compose -f compose.yaml -f trazas.yaml up -d --build
+
+name: villa-nube-obs
+
+x-api: &api
+  build: ../villa-nube
+  image: villa-nube:clase-08
+  pull_policy: build
+  environment: &api-entorno
+    APP_VERSION: "1.0.0"
+    DB_HOST: base-datos
+    DB_PORT: "5432"
+    DB_NAME: tramites
+    DB_USER: tramites
+    DB_PASSWORD: ${DB_PASSWORD:-clave-de-laboratorio}   # valor ficticio
+  networks:
+    - aplicacion                 # la alcanzan el balanceador y Prometheus
+    - datos                      # alcanza la base de datos
+  depends_on:
+    base-datos:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  # ─── Zona pública ────────────────────────────────────────────────────────────
+  balanceador:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./balanceador/nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "8080:8080"                      # la puerta de los usuarios
+    networks:
+      - publica
+      - aplicacion
+    depends_on:
+      api-1:
+        condition: service_healthy
+      api-2:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ─── Zona de aplicación ─────────────────────────────────────────────────────
+  api-1:
+    <<: *api
+    hostname: api-1
+
+  api-2:
+    <<: *api
+    hostname: api-2
+
+  # ─── Zona de datos ──────────────────────────────────────────────────────────
+  base-datos:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: tramites
+      POSTGRES_USER: tramites
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-clave-de-laboratorio}
+    volumes:
+      - datos-tramites:/var/lib/postgresql/data
+    networks:
+      - datos
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tramites -d tramites"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  # ─── Zona de observación ────────────────────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:v3.4.1
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=2d      # cuánto guarda: en el laboratorio, poco
+      - --web.enable-lifecycle
+    volumes:
+      - ./prometheus:/etc/prometheus:ro
+    ports:
+      - "127.0.0.1:9090:9090"             # SOLO tu computador (lección de la Clase 7)
+    networks:
+      - observacion                      # para poder publicar el puerto
+      - aplicacion                       # para leer /metrics de las copias
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:9090/-/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+networks:
+  publica: {}
+  aplicacion:
+    internal: true
+  datos:
+    internal: true
+  observacion: {}
+
+volumes:
+  datos-tramites: {}

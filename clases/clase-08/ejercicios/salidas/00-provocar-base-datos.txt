@@ -1,0 +1,3 @@
+ Container villa-nube-obs-base-datos-1 Stopped 
+Incidente «base-datos» provocado. No te digo qué ni dónde: eso lo descubres con el runbook.
+Ahora genera tráfico (bash scripts/trafico.sh 90) y observa: bash scripts/alertas.sh y bash scripts/metricas.sh

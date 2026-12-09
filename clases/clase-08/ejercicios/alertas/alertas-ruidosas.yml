@@ -1,0 +1,47 @@
+# Clase 8 · Ejercicio 6 · Cuatro alertas que alguien escribió con buena intención.
+# Todas son válidas para Prometheus. Ninguna es buena. Para cada una:
+#   ¿Qué siente el usuario cuando suena? ¿Cuándo suena sin razón? ¿Cuándo calla cuando debería sonar?
+#   ¿Qué hace la persona que la recibe a las 3 a. m.?
+# NO abras alertas-mejoradas.yml hasta terminar.
+
+groups:
+  - name: villa-nube-ruidosas
+    rules:
+      - alert: CualquierError500
+        # «Si algo falla, quiero saberlo»
+        expr: increase(villa_peticiones_total{estado="500"}[1m]) > 0
+        labels:
+          severidad: pagina
+        annotations:
+          resumen: "Hubo un error 500"
+
+      - alert: CpuAlta
+        # «Si la CPU sube, algo anda mal»
+        expr: rate(process_cpu_seconds_total{job="api"}[1m]) > 0.8
+        for: 1m
+        labels:
+          severidad: pagina
+        annotations:
+          resumen: "La CPU de una copia pasa del 80 %"
+
+      - alert: RadicarLentaPromedio
+        # «Promedio de 2 segundos durante 15 minutos: así no hay falsas alarmas»
+        expr: |
+          sum(rate(villa_duracion_segundos_sum{ruta="/solicitudes"}[5m]))
+            / sum(rate(villa_duracion_segundos_count{ruta="/solicitudes"}[5m])) > 2
+        for: 15m
+        labels:
+          severidad: pagina
+        annotations:
+          resumen: "Radicar está lenta"
+
+      - alert: RadicarConErrores
+        # Era 5 %. «Sonaba mucho, la subí a 50 % y ya no molesta» (Luis, martes 1 de diciembre)
+        expr: |
+          sum(rate(villa_peticiones_total{ruta=~"/solicitudes.*", estado=~"5.."}[1m]))
+            / sum(rate(villa_peticiones_total{ruta=~"/solicitudes.*"}[1m])) > 0.5
+        for: 30s
+        labels:
+          severidad: pagina
+        annotations:
+          resumen: "Errores"

@@ -1,0 +1,12 @@
+# La plantilla del proyecto propio, probada con una copia de Mercado Raíces
+# Ensayo real del laboratorio · 2026-12-08 19:37 UTC
+
+$ docker compose -f compose.observacion.yaml config -q
+(nada: está bien escrito)
+
+$ curl -i -H "X-Request-ID: mi-prueba-1" http://localhost:8080/productos   (cabeceras)
+HTTP/1.1 200 OK
+X-Request-ID: mi-prueba-1
+
+$ docker compose -f compose.observacion.yaml logs borde | grep mi-prueba-1
+{"hora":"2026-12-08T19:37:15+00:00","servicio":"borde","request_id":"mi-prueba-1","metodo":"GET","ruta":"/productos","estado":200,"duracion_s":0.003,"app_s":"0.003"}
