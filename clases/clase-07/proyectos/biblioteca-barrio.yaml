@@ -1,0 +1,30 @@
+# Clase 7 · Biblioteca La Esquina detrás de un borde con WAF
+# Solo el borde se publica (8080). La aplicación vive en una red interna.
+# Uso (desde clases/clase-07/proyectos):
+#   docker compose -f biblioteca-barrio.yaml up -d --build
+#   curl http://localhost:8080/
+#   docker compose -f biblioteca-barrio.yaml down
+
+name: biblioteca-barrio-c7
+
+services:
+  borde:
+    image: owasp/modsecurity-crs:nginx-alpine
+    environment:
+      BACKEND: http://app:80
+      PORT: "8080"
+      MODSEC_RULE_ENGINE: "On"
+      PARANOIA: "1"
+    ports:
+      - "8080:8080"
+    networks: [publica, aplicacion]
+    depends_on: [app]
+
+  app:
+    build: ../../../proyectos/biblioteca-barrio
+    networks: [aplicacion]          # sin "ports": solo se llega pasando por el borde
+
+networks:
+  publica: {}
+  aplicacion:
+    internal: true

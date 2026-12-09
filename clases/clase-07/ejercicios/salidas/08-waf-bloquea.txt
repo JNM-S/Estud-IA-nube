@@ -1,0 +1,32 @@
+# bash scripts/probar-waf.sh  (MODSEC_RULE_ENGINE=On)
+# Ensayo real del laboratorio · 2026-12-07 01:54 UTC
+
+
+== El WAF está en modo: On ==
+  Peticiones normales (deben pasar):
+  ✔  1. Listar solicitudes                                esperado: 200  obtenido: 200
+  ✔  2. Radicar una solicitud                             esperado: 201  obtenido: 201
+  ✔  3. Un apellido con apóstrofo: O'Connor              esperado: 201  obtenido: 201
+
+  Peticiones de ataque (el WAF debe detenerlas):
+  ✔  4. Inyección SQL en la URL:  ' OR '1'='1            esperado: 403  obtenido: 403
+  ✔  5. Inyección SQL: UNION SELECT                      esperado: 403  obtenido: 403
+  ✔  6. Script en el nombre (XSS)                         esperado: 403  obtenido: 403
+  ✔  7. Leer archivos del servidor: ../../etc/passwd      esperado: 403  obtenido: 403
+  ✔  8. Herramienta de ataque conocida (sqlmap)           esperado: 403  obtenido: 403
+
+== Lo que anotó el WAF (reglas que se activaron) ==
+      2   regla 942100 · SQL Injection Attack Detected via libinjection
+      2   regla 930110 · Path Traversal Attack (/../) or (/.../)
+      1   regla 942360 · Detects concatenated basic SQL injection and SQLLFI attempts
+      1   regla 942270 · Looking for basic sql injection. Common attack string for mysql, oracle and others
+      1   regla 942190 · Detects SQL code execution and information gathering attempts
+      1   regla 941390 · Javascript method detected
+      1   regla 941160 · NoScript XSS InjectionChecker: HTML Injection
+      1   regla 941110 · XSS Filter - Category 1: Script Tag Vector
+      1   regla 941100 · XSS Attack Detected via libinjection
+      1   regla 932160 · Remote Command Execution: Unix Shell Code Found
+      1   regla 930120 · OS File Access Attempt
+      1   regla 930100 · Path Traversal Attack (/../) or (/.../)
+
+  8 como se esperaba, 0 distintas.

@@ -19,3 +19,7 @@ clases/clase-05/aws-opcional/plan-sin-cuenta.txt
 
 # Clase 6: copias temporales para construir las versiones de Villa Nube
 clases/clase-06/.imagenes/
+
+# Reto opcional Clase 7 (plan de AWS sin cuenta): archivos temporales
+clases/clase-07/aws-opcional/zz_sin_cuenta_override.tf
+clases/clase-07/aws-opcional/plan-sin-cuenta.txt

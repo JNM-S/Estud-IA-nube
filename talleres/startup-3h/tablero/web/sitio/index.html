@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tablero · Startup en 3 horas</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚀</text></svg>">
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body class="circuito">
+  <header class="barra">
+    <a class="marca" href="./">Estud-<span class="ia">IA</span></a>
+    <nav class="enlaces"><a href="proyectar">Proyección</a><a href="facilitador">Facilitador</a></nav>
+  </header>
+  <main class="portada" id="portada">
+    <div class="dentro">
+      <span class="pildora">TALLER · STARTUP EN 3 HORAS</span>
+      <h1 class="lema">CERO SERVIDORES,<br>CERO EXCUSAS</h1>
+      <p>Registra tu equipo, marca cada paso de las misiones y mira tu cohete avanzar en la pantalla grande. Primer equipo en órbita gana.</p>
+      <div class="acciones">
+        <a class="accion" href="equipo"><div class="emoji">🧑‍🚀</div><strong id="accion-equipo">Registrar mi equipo</strong><span>O entrar con el código de 4 letras</span></a>
+        <a class="accion" href="proyectar"><div class="emoji">📽️</div><strong>Ver la carrera</strong><span>La vista para el videobeam</span></a>
+      </div>
+    </div>
+  </main>
+  <script src="config.js"></script>
+  <script src="comun.js"></script>
+  <script>
+    pintarCielo($("portada"), 120);
+    if (codigoGuardado.leer()) $("accion-equipo").textContent = "Ir a mi equipo";
+  </script>
+</body>
+</html>

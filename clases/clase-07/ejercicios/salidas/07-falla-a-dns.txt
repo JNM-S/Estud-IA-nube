@@ -1,0 +1,22 @@
+# bash scripts/provocar-falla.sh a  →  bash scripts/tres-preguntas.sh
+# Ensayo real del laboratorio · 2026-12-07 01:53 UTC
+
+Aplicando la configuración «a» a api-1 y api-2…
+
+Lo que ve un ciudadano:
+  GET /salud  → 200
+  GET /listo  → 503   {"estado":"no_listo","motivo":"base de datos no disponible"}
+
+
+Ahora: ¿qué crees que pasa? Escríbelo ANTES de correr  bash scripts/tres-preguntas.sh
+
+$ bash scripts/tres-preguntas.sh
+La api-1 intenta llegar a  base-dato:5432  como usuario tramites
+
+1. ¿Resuelve el nombre?  (DNS)
+   ✘ no: [Errno -3] Temporary failure in name resolution
+
+Diagnóstico: falla de NOMBRE (DNS). Revisa cómo se escribe el nombre y si ambos están en la misma red.
+
+$ docker compose logs api-1 api-2 | grep "no disponible" | tail -1
+2026-12-07 01:53:34,070 WARNING Base de datos no disponible: failed to resolve host 'base-dato': [Errno -3] Temporary failure in name resolution

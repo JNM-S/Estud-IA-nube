@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mi equipo · Startup en 3 horas</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚀</text></svg>">
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <header class="barra">
+    <a class="marca" href="./">Estud-<span class="ia">IA</span></a>
+    <nav class="enlaces"><a href="proyectar">Proyección</a></nav>
+  </header>
+
+  <main class="contenedor">
+    <p class="mensaje" id="cargando">Conectando con la API…</p>
+
+    <!-- 1. Registro o ingreso con código -->
+    <section id="vista-registro" class="oculto">
+      <p class="etiqueta">Despegue</p>
+      <h1 class="titulo">Registra tu equipo</h1>
+      <p class="sub">Lo hace una sola persona. Al final recibes un código de 4 letras para que el resto del equipo entre desde su portátil.</p>
+
+      <form id="form-registro" class="tarjeta" novalidate>
+        <label class="campo">Nombre del equipo
+          <input type="text" id="nombre" maxlength="40" placeholder="Ej.: Los Cohetes" autocomplete="off" required>
+        </label>
+        <div class="campo"><span>Ícono</span><div class="rejilla-iconos" id="iconos" role="group" aria-label="Ícono del equipo"></div></div>
+        <div class="campo"><span>Color de tu cohete</span><div class="rejilla-colores" id="colores" role="group" aria-label="Color del equipo"></div></div>
+        <label class="campo">Variante de la plantilla
+          <select id="variante">
+            <option value="agendaya">AgendaYa · reservas</option>
+            <option value="antojo">Antojo · pedidos de comida</option>
+            <option value="parcero">Parcero · tutorías</option>
+            <option value="huellitas">Huellitas · adopción</option>
+            <option value="otra">Aún no sabemos / otra</option>
+          </select>
+        </label>
+        <div class="campo"><span>Participantes (de 1 a 6)</span><div id="participantes"></div>
+          <button type="button" class="boton fantasma" id="agregar-participante">+ Agregar persona</button>
+        </div>
+        <button type="submit" class="boton ancho" id="registrar">🚀 Registrar equipo</button>
+        <p class="mensaje" id="msg-registro" role="status"></p>
+      </form>
+
+      <form id="form-codigo" class="tarjeta" novalidate>
+        <h2>¿Tu equipo ya está registrado?</h2>
+        <label class="campo">Código de 4 letras
+          <input type="text" id="codigo" maxlength="4" placeholder="Ej.: K7QP" autocomplete="off" style="text-transform:uppercase; letter-spacing:6px; font-size:22px">
+        </label>
+        <button type="submit" class="boton secundario ancho">Entrar</button>
+        <p class="mensaje" id="msg-codigo" role="status"></p>
+      </form>
+    </section>
+
+    <!-- 2. Panel del equipo -->
+    <section id="vista-equipo" class="oculto">
+      <div class="cabecera-equipo">
+        <div class="avatar" id="avatar"></div>
+        <div style="flex:1; min-width:0">
+          <p class="etiqueta" id="eq-variante"></p>
+          <h1 class="titulo" id="eq-nombre" style="margin:0"></h1>
+          <p class="sub" id="eq-personas" style="margin:4px 0 0"></p>
+        </div>
+      </div>
+
+      <div class="tarjeta" style="display:flex; gap:16px; align-items:center; flex-wrap:wrap">
+        <div style="flex:1; min-width:200px">
+          <strong>Código del equipo</strong>
+          <p class="sub" style="margin:4px 0 0; font-size:15px">Díctenlo a sus compañeros para que entren desde su portátil.</p>
+        </div>
+        <span class="codigo-equipo" id="eq-codigo"></span>
+      </div>
+
+      <!-- Carta de caos: aparece cuando el facilitador lanza la lluvia de meteoritos -->
+      <section id="carta-caos" class="carta-caos oculto" aria-live="assertive">
+        <div class="carta-caos-cielo" aria-hidden="true">☄️</div>
+        <p class="carta-caos-etiqueta">¡Les cayó un meteorito! · Carta de caos</p>
+        <h2 id="caos-titulo"></h2>
+        <p class="carta-caos-situacion" id="caos-situacion"></p>
+        <p class="carta-caos-reto"><b>El reto:</b> <span id="caos-reto"></span></p>
+        <div class="carta-caos-pie">
+          <span class="carta-caos-tiempo" id="caos-tiempo">5:00</span>
+          <button type="button" class="boton" id="caos-resolver">✅ ¡Lo resolvimos!</button>
+        </div>
+        <p class="carta-caos-nota">Discútanlo en equipo (o háganlo de verdad si la carta lo pide) y explíquenselo al facilitador.</p>
+        <p class="mensaje" id="msg-caos" role="status"></p>
+      </section>
+
+      <div class="estado-reloj" aria-live="polite">
+        <div><div class="aviso" id="reloj-estado">Reloj</div><div class="tiempo" id="reloj">--:--</div></div>
+        <div style="text-align:right"><div class="aviso">Avance</div><div class="tiempo" id="porcentaje">0%</div></div>
+      </div>
+      <div class="barra-progreso" style="margin-bottom:22px"><span id="barra" style="width:0"></span></div>
+
+      <p class="mensaje" id="msg-pasos" role="status"></p>
+      <div id="misiones"></div>
+
+      <div class="tarjeta">
+        <h2>🔗 Enlace de su app</h2>
+        <p class="sub" style="font-size:15px">Cuando terminen la Misión 3, peguen aquí su dirección de Vercel: se mostrará en el demo day.</p>
+        <form id="form-app" style="display:flex; gap:8px; flex-wrap:wrap" novalidate>
+          <input type="url" id="url-app" placeholder="https://startup-tu-idea.vercel.app" style="flex:1; min-width:220px">
+          <button class="boton secundario" type="submit">Guardar</button>
+        </form>
+        <p class="mensaje" id="msg-app" role="status"></p>
+      </div>
+
+      <div class="tarjeta">
+        <h2>👥 ¿Llegó alguien más?</h2>
+        <form id="form-persona" style="display:flex; gap:8px; flex-wrap:wrap" novalidate>
+          <input type="text" id="nueva-persona" maxlength="60" placeholder="Nombre" style="flex:1; min-width:200px">
+          <button class="boton secundario" type="submit">Agregar</button>
+        </form>
+        <p class="mensaje" id="msg-persona" role="status"></p>
+      </div>
+
+      <button class="boton fantasma" id="salir" type="button">Salir de este equipo en este portátil</button>
+    </section>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="comun.js"></script>
+  <script src="equipo.js"></script>
+</body>
+</html>

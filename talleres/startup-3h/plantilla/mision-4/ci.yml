@@ -1,0 +1,49 @@
+# Misión 4 · Pruebas y despliegue automático
+#
+# QUÉ HACE: cada vez que haces push a la rama principal,
+#   1. GitHub corre las pruebas de la API (job "pruebas")
+#   2. SOLO si pasan, le avisa a Render que despliegue (job "desplegar")
+#
+# CÓMO USARLO: copia TODO este archivo en un archivo nuevo de tu repositorio
+# llamado  .github/workflows/ci.yml  y reemplaza cada ____ por la respuesta.
+# Son 5 espacios. Las pistas están al lado de cada uno.
+
+name: Pruebas y despliegue
+
+on:
+  push:
+    branches: [ ____ ]                # 1. ¿Cómo se llama tu rama principal? (míralo arriba a la izquierda en GitHub)
+  workflow_dispatch:                  # botón "Run workflow" en la pestaña Actions
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    name: Pruebas de la API
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api        # los comandos se ejecutan dentro de la carpeta api/
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v6
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "____"        # 2. ¿Qué versión de Node? Usa la 22
+
+      - name: Instalar las librerías
+        run: npm ci
+
+      - name: Correr las pruebas
+        run: ____                     # 3. ¿Qué comando corre las pruebas? (búscalo en api/package.json, en "scripts")
+
+  desplegar:
+    name: Desplegar en Render
+    needs: ____                       # 4. ¿Qué job tiene que pasar ANTES de desplegar? (escribe su nombre interno)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Avisar a Render que despliegue
+        run: curl --fail --silent --show-error -X POST "${{ secrets.____ }}"   # 5. Nombre del secreto que creaste en GitHub

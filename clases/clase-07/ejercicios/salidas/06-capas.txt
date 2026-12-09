@@ -1,0 +1,17 @@
+# bash scripts/capas.sh
+# Ensayo real del laboratorio · 2026-12-07 01:53 UTC
+
+
+== Mismas rutas, dos puertas ==
+  Ruta                   Puerta Cód. Capa      X-Atendido-Por       Respuesta
+  /salud                 8080   200   capa-7    172.18.0.2:8080      {"estado":"ok","pod":"api-2","version":"1.0.0"}
+  /salud                 9000   200   -         -                    {"estado":"ok","pod":"api-1","version":"1.0.0"}
+
+  /balanceador/salud     8080   200   -         -                    balanceador ok
+  /balanceador/salud     9000   404   -         -                    <!doctype html>
+
+  /interno/reportes      8080   403   -         -                    <html>
+  /interno/reportes      9000   404   -         -                    <!doctype html>
+
+Capa 7 (8080) lee la ruta: contesta él mismo /balanceador/salud, niega /interno y agrega cabeceras.
+Capa 4 (9000) no lee nada: todo pasa a la API, que no conoce esas rutas (404) y no hay cabeceras nuevas.

@@ -1,0 +1,9 @@
+# Falla C · Nombre y puerta bien, pero la base de datos no acepta la clave.
+# Uso: docker compose -f compose.yaml -f fallas/permiso.yaml up -d
+services:
+  api-1:
+    environment:
+      DB_PASSWORD: otra-clave
+  api-2:
+    environment:
+      DB_PASSWORD: otra-clave

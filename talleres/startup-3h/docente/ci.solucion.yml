@@ -1,0 +1,42 @@
+# SOLUCIÓN de la Misión 4 (solo para el docente o para el equipo que se atrase).
+# Respuestas: 1) main  2) 22  3) npm test  4) pruebas  5) RENDER_DEPLOY_HOOK
+
+name: Pruebas y despliegue
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    name: Pruebas de la API
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v6
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+
+      - name: Instalar las librerías
+        run: npm ci
+
+      - name: Correr las pruebas
+        run: npm test
+
+  desplegar:
+    name: Desplegar en Render
+    needs: pruebas
+    runs-on: ubuntu-latest
+    steps:
+      - name: Avisar a Render que despliegue
+        run: curl --fail --silent --show-error -X POST "${{ secrets.RENDER_DEPLOY_HOOK }}"

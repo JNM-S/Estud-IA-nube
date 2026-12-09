@@ -1,0 +1,54 @@
+# El laboratorio de afán (compose.inseguro.yaml)
+# Ensayo real del laboratorio · 2026-12-07 01:54 UTC
+
+ Container villa-nube-inseguro-api-1-1 Healthy 
+ Container villa-nube-inseguro-api-1-1 Started 
+ Container villa-nube-inseguro-api-2-1 Healthy 
+ Container villa-nube-inseguro-api-2-1 Started 
+ Container villa-nube-inseguro-balanceador-1 Healthy 
+ Container villa-nube-inseguro-balanceador-1 Started 
+ Container villa-nube-inseguro-base-datos-1 Healthy 
+ Container villa-nube-inseguro-base-datos-1 Started 
+
+$ docker compose -f compose.inseguro.yaml ps
+SERVICE       STATUS                    PORTS
+api-1         Up 6 seconds (healthy)    0.0.0.0:8081->8080/tcp, [::]:8081->8080/tcp
+api-2         Up 6 seconds (healthy)    0.0.0.0:8082->8080/tcp, [::]:8082->8080/tcp
+balanceador   Up Less than a second     0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp, 80/tcp, 0.0.0.0:9000->9000/tcp, [::]:9000->9000/tcp
+base-datos    Up 10 seconds (healthy)   0.0.0.0:5432->5432/tcp, [::]:5432->5432/tcp
+
+$ bash scripts/que-esta-expuesto.sh
+Contenedor                          Puertos publicados
+villa-nube-inseguro-balanceador-1   0.0.0.0:8080->8080/tcp 0.0.0.0:9000->9000/tcp 
+villa-nube-inseguro-api-2-1         0.0.0.0:8082->8080/tcp 
+villa-nube-inseguro-api-1-1         0.0.0.0:8081->8080/tcp 
+villa-nube-inseguro-base-datos-1    0.0.0.0:5432->5432/tcp 
+
+0.0.0.0:PUERTO quiere decir: cualquiera que alcance tu computador por la red (wifi, oficina) puede entrar.
+127.0.0.1:PUERTO quiere decir: solo desde tu propio computador.
+
+$ bash scripts/probar-fronteras.sh inseguro
+
+== Fronteras del laboratorio DE AFÁN (una sola red, varios puertos publicados) ==
+  Aquí «esperado» es lo que pasa, no lo que debería pasar.
+  ✔  tu computador          localhost:8080 (balanc.) esperado: CONECTA      obtenido: CONECTA
+  ✔  tu computador          localhost:9000 (capa 4)  esperado: CONECTA      obtenido: CONECTA
+  ✔  tu computador          localhost:8081 (api-1)   esperado: CONECTA      obtenido: CONECTA
+  ✔  tu computador          localhost:5432 (base)    esperado: CONECTA      obtenido: CONECTA
+  ✔  cualquier conten.      base-datos:5432          esperado: CONECTA      obtenido: CONECTA
+
+  Todo conecta con todo. Funciona… y por eso nadie lo nota.
+
+$ URL=http://localhost:8080 bash villa-nube/scripts/verificar.sh   # ¡también pasa!
+Verificando http://localhost:8080
+P1 · El servicio está vivo e informa su versión
+  ✔ /salud → 200 {"estado":"ok","pod":"api-2","version":"1.0.0"}
+P2 · El servicio está listo: su base de datos responde
+  ✔ /listo → 200 {"base_de_datos":"postgresql","estado":"listo","version":"1.0.0"}
+P3 · Un ciudadano radica una solicitud y puede consultarla
+  ✔ POST /solicitudes → 201 (id dcd89c7c-3c16-40a9-9541-fcdeaecd291d)
+  ✔ GET /solicitudes/dcd89c7c-3c16-40a9-9541-fcdeaecd291d → 200
+P4 · La regla del negocio se cumple: un documento vencido se rechaza
+  ✔ documento vencido → 422
+
+Resultado: 5 pasaron, 0 fallaron

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mi startup</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <header class="cabecera">
+    <span id="icono" class="icono">🚀</span>
+    <div>
+      <h1 id="nombre">Mi startup</h1>
+      <p id="eslogan" class="eslogan">Conectando con la API…</p>
+    </div>
+  </header>
+
+  <!-- Tablero de la arquitectura: muestra en vivo si cada pieza responde -->
+  <section class="arquitectura" aria-label="Estado de la arquitectura">
+    <div class="pieza" id="pieza-web">
+      <span class="luz ok"></span>
+      <strong>Frontend</strong>
+      <small>Vercel</small>
+    </div>
+    <span class="flecha">→</span>
+    <div class="pieza" id="pieza-api">
+      <span class="luz"></span>
+      <strong>API</strong>
+      <small>Render</small>
+    </div>
+    <span class="flecha">→</span>
+    <div class="pieza" id="pieza-db">
+      <span class="luz"></span>
+      <strong>Base de datos</strong>
+      <small>Supabase</small>
+    </div>
+  </section>
+  <p id="diagnostico" class="diagnostico" hidden></p>
+
+  <main class="contenido">
+    <section class="tarjeta">
+      <h2 id="titulo-form">Nuevo registro</h2>
+      <form id="formulario" novalidate></form>
+      <p id="mensaje" class="mensaje" role="status"></p>
+    </section>
+
+    <section class="tarjeta">
+      <h2 id="titulo-lista">Registros</h2>
+      <ul id="lista" class="lista"></ul>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <span>Taller Startup en 3 horas · Estud-IA</span>
+    <span id="versiones">frontend local · API ?</span>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

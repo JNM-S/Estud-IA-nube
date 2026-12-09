@@ -1,0 +1,46 @@
+# Tablero del taller «Startup en 3 horas»: pruebas en cada cambio y despliegue de la API en Render
+# solo si pasan. Vercel despliega el frontend por su cuenta (Root Directory talleres/startup-3h/tablero/web).
+
+name: Tablero · pruebas y despliegue
+
+on:
+  push:
+    branches: [ main ]
+    paths: [ "talleres/startup-3h/tablero/**", ".github/workflows/tablero.yml" ]
+  pull_request:
+    paths: [ "talleres/startup-3h/tablero/**", ".github/workflows/tablero.yml" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    name: Pruebas de la API (con PostgreSQL en memoria)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: talleres/startup-3h/tablero/api
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npm test
+
+  desplegar:
+    name: Desplegar la API en Render
+    needs: pruebas
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Avisar a Render
+        env:
+          HOOK: ${{ secrets.TABLERO_RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "Falta el secreto TABLERO_RENDER_DEPLOY_HOOK: no se despliega (las pruebas sí pasaron)."
+            exit 0
+          fi
+          curl --fail --silent --show-error -X POST "$HOOK"

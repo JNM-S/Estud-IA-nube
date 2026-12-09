@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Facilitador · Startup en 3 horas</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎛️</text></svg>">
+  <link rel="stylesheet" href="estilos.css">
+  <style>
+    .controles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .ajustes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .ajustes .boton { padding: 10px 16px; }
+    .reloj-grande { font-size: 56px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--tinta); line-height: 1; }
+    .bloque-equipo { border-top: 1px solid var(--linea); padding: 10px 0 14px; }
+    .fila-equipo { display: grid; grid-template-columns: 44px 1fr auto auto; gap: 12px; align-items: center; }
+    .fila-equipo .avatar { width: 40px; height: 40px; font-size: 22px; }
+    .fila-equipo small { display: block; color: var(--texto-suave); }
+    .fila-equipo button { background: none; border: 2px solid var(--linea); padding: 6px 10px; cursor: pointer; }
+    .chips-personas { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px 56px; }
+    .chip-persona { display: inline-flex; align-items: center; gap: 4px; background: #fff; border: 1px solid var(--linea); padding: 3px 4px 3px 10px; font-size: 14px; }
+    .chip-persona button { background: none; border: 0; font-size: 18px; line-height: 1; padding: 0 6px; cursor: pointer; color: var(--texto-suave); }
+    .chip-persona button:hover:not(:disabled) { color: var(--magenta); }
+    .chip-persona button:disabled { opacity: .3; cursor: not-allowed; }
+    .agregar-persona { display: flex; gap: 8px; margin-left: 56px; }
+    .agregar-persona input { flex: 1; min-width: 0; padding: 8px 10px; font-size: 15px; }
+    .agregar-persona .boton { padding: 8px 14px; white-space: nowrap; }
+    @media (max-width: 520px) { .chips-personas, .agregar-persona { margin-left: 0; } }
+    .caos-panel { border-left: 8px solid var(--naranja); }
+    .caos-equipos-cabecera { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+    .enlace { background: none; border: 0; padding: 0; color: var(--tinta); text-decoration: underline; cursor: pointer; font: inherit; }
+    .caos-equipos { display: flex; flex-wrap: wrap; gap: 8px; }
+    .caos-equipo { display: inline-flex; align-items: center; gap: 6px; border: 2px solid var(--linea); background: #fff; padding: 6px 10px; cursor: pointer; font-size: 15px; }
+    .caos-equipo:has(input:checked) { border-color: var(--tinta); }
+    .caos-equipo.ocupado { opacity: .55; cursor: not-allowed; }
+    .caos-equipo small { color: var(--magenta); font-weight: 700; }
+    .caos-lanzador { position: relative; height: 150px; margin-top: 14px; background: radial-gradient(ellipse at 50% 120%, #1c2a44 0, #050a12 70%); overflow: hidden; display: grid; place-items: end center; padding-bottom: 18px; }
+    .caos-lanzador::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(#fff 1px, transparent 1.5px), radial-gradient(#cbd5e1 1px, transparent 1.5px); background-size: 60px 50px, 90px 70px; background-position: 10px 10px, 40px 30px; opacity: .45; }
+    .caos-boton { position: relative; z-index: 2; font-size: 20px; padding: 14px 26px; background: var(--naranja); color: #000; box-shadow: 0 0 22px rgba(255, 124, 26, .6); }
+    .caos-boton:not(:disabled):hover { transform: scale(1.04); }
+    .caos-cielo { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+    .caos-meteoro { position: absolute; font-size: 54px; left: 105%; top: -30%; filter: drop-shadow(0 0 10px #ff7c1a); animation: caos-cruza .8s cubic-bezier(.55, 0, .9, .6) forwards; }
+    .caos-meteoro::after { content: ""; position: absolute; left: 60%; top: 30%; width: 160px; height: 10px; border-radius: 10px; background: linear-gradient(90deg, #ffe08a, rgba(255, 124, 26, 0)); transform: rotate(-35deg); transform-origin: left center; }
+    @keyframes caos-cruza { to { left: calc(50% - 27px); top: calc(100% - 80px); } }
+    .caos-boom { position: absolute; left: 50%; bottom: 40px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; background: radial-gradient(circle, #fff, #ffe08a 30%, #ff7c1a 55%, rgba(203, 49, 142, .5) 70%, transparent 72%); animation: caos-boom .6s ease-out forwards; }
+    @keyframes caos-boom { to { transform: scale(14); opacity: 0; } }
+    .caos-lanzador.sacudida { animation: sacudida .4s ease-in-out; }
+    @keyframes sacudida { 25% { transform: translate(-6px, 3px); } 50% { transform: translate(6px, -3px); } 75% { transform: translate(-3px, -2px); } }
+    .caos-subtitulo { font-size: 17px; margin: 22px 0 8px; }
+    .carta-lanzada { background: #fff; border-left: 6px solid var(--magenta); padding: 10px 12px; margin-bottom: 8px; }
+    .carta-lanzada.resuelta { border-left-color: var(--verde); }
+    .carta-lanzada-cabecera { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .carta-lanzada-cabecera strong { flex: 1; min-width: 180px; }
+    .carta-lanzada time { font-variant-numeric: tabular-nums; color: var(--texto-suave); font-size: 14px; }
+    .carta-lanzada time.vencido { color: var(--magenta); font-weight: 700; }
+    .carta-lanzada .acciones { display: flex; gap: 6px; }
+    .carta-lanzada .acciones button { background: none; border: 2px solid var(--linea); padding: 4px 10px; cursor: pointer; font-size: 14px; }
+    .carta-lanzada details { margin-top: 6px; font-size: 14px; }
+    .carta-lanzada details p { margin: 6px 0 0; }
+    @media (prefers-reduced-motion: reduce) { .caos-meteoro, .caos-boom, .caos-lanzador.sacudida { animation: none; } }
+  </style>
+</head>
+<body>
+  <header class="barra">
+    <a class="marca" href="./">Estud-<span class="ia">IA</span></a>
+    <nav class="enlaces"><a href="proyectar" target="_blank" rel="noopener">Abrir proyección ↗</a></nav>
+  </header>
+
+  <main class="contenedor">
+    <p class="etiqueta">Facilitador</p>
+    <h1 class="titulo">Control del taller</h1>
+
+    <form id="form-pin" class="tarjeta" novalidate>
+      <label class="campo">PIN del facilitador (ADMIN_PIN en Render)
+        <input type="password" id="pin" autocomplete="current-password" inputmode="numeric">
+      </label>
+      <button class="boton secundario" type="submit">Entrar</button>
+      <p class="mensaje" id="msg-pin" role="status"></p>
+    </form>
+
+    <div id="panel" class="oculto">
+      <section class="tarjeta">
+        <h2>⏱️ Reloj</h2>
+        <p class="sub" id="estado-texto" style="margin:0 0 6px"></p>
+        <div class="reloj-grande" id="reloj">--:--</div>
+        <p class="sub" id="duracion-texto" style="margin:6px 0 16px"></p>
+        <div class="controles">
+          <button class="boton" data-accion="iniciar">🚀 Iniciar</button>
+          <button class="boton secundario" data-accion="pausar">⏸ Pausar</button>
+          <button class="boton secundario" data-accion="reanudar">▶ Reanudar</button>
+          <button class="boton peligro" data-accion="terminar">🏁 Terminar</button>
+          <button class="boton fantasma" data-accion="reiniciar">↺ Reiniciar reloj</button>
+        </div>
+        <h2 style="margin-top:22px">Ajustar el tiempo</h2>
+        <div class="ajustes">
+          <button class="boton fantasma" data-min="-10">−10 min</button>
+          <button class="boton fantasma" data-min="-5">−5 min</button>
+          <button class="boton fantasma" data-min="-1">−1 min</button>
+          <button class="boton fantasma" data-min="1">+1 min</button>
+          <button class="boton fantasma" data-min="5">+5 min</button>
+          <button class="boton fantasma" data-min="10">+10 min</button>
+        </div>
+        <form id="form-total" class="ajustes" style="margin-top:12px" novalidate>
+          <label class="campo" style="margin:0; flex:1; min-width:180px">Duración total (minutos)
+            <input type="number" id="total" min="1" max="360" step="5" value="150">
+          </label>
+          <button class="boton secundario" type="submit" style="align-self:flex-end">Fijar duración</button>
+        </form>
+        <p class="mensaje" id="msg-reloj" role="status"></p>
+      </section>
+
+      <section class="tarjeta">
+        <h2>🏷️ Nombre del evento</h2>
+        <form id="form-evento" class="ajustes" novalidate>
+          <input type="text" id="nombre-evento" maxlength="60" style="flex:1; min-width:220px">
+          <button class="boton secundario" type="submit">Guardar</button>
+        </form>
+        <p class="mensaje" id="msg-evento" role="status"></p>
+      </section>
+
+      <section class="tarjeta caos-panel" id="seccion-caos">
+        <h2>☄️ Cartas de caos</h2>
+        <p class="sub" style="font-size:15px; margin-top:0">Lanza un meteorito: a cada equipo elegido le cae una carta de caos al azar (nunca la misma dos veces). La proyección muestra la lluvia y cada equipo ve su carta en el portátil. Tienen 5 minutos.</p>
+        <div class="caos-elegir">
+          <div class="caos-equipos-cabecera">
+            <strong>¿A quién le cae?</strong>
+            <span><button type="button" class="enlace" id="caos-todos">Todos</button> · <button type="button" class="enlace" id="caos-ninguno">Ninguno</button></span>
+          </div>
+          <div id="caos-equipos" class="caos-equipos"></div>
+          <label class="campo" style="margin-top:12px">Carta
+            <select id="caos-carta"><option value="">🎲 Al azar (distinta para cada equipo)</option></select>
+          </label>
+        </div>
+        <div class="caos-lanzador">
+          <div class="caos-cielo" id="caos-cielo" aria-hidden="true"></div>
+          <button type="button" class="boton caos-boton" id="lanzar-meteorito">☄️ Lanzar meteorito</button>
+        </div>
+        <p class="mensaje" id="msg-caos" role="status"></p>
+        <h3 class="caos-subtitulo">En juego</h3>
+        <div id="caos-activas"><p class="sub">Ninguna carta en juego.</p></div>
+        <details class="caos-historial"><summary>Resueltas (<span id="n-resueltas">0</span>)</summary><div id="caos-resueltas"></div></details>
+      </section>
+
+      <section class="tarjeta">
+        <h2>👥 Equipos (<span id="n-equipos">0</span>)</h2>
+        <p class="sub" style="font-size:15px; margin-top:0">¿Llegó alguien tarde o se cambió de equipo? Agrégalo aquí o quítalo con la ×. Cada equipo tiene de 1 a 6 personas.</p>
+        <div id="equipos"></div>
+        <p class="mensaje" id="msg-equipos" role="status"></p>
+      </section>
+
+      <section class="tarjeta" style="border-left:8px solid var(--magenta)">
+        <h2>🧹 Empezar un taller nuevo</h2>
+        <p class="sub" style="font-size:15px">Borra todos los equipos, sus avances y la actividad, y reinicia el reloj. No se puede deshacer.</p>
+        <button class="boton peligro" id="limpiar" type="button">Borrar todo</button>
+        <p class="mensaje" id="msg-limpiar" role="status"></p>
+      </section>
+    </div>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="comun.js"></script>
+  <script src="facilitador.js"></script>
+</body>
+</html>
